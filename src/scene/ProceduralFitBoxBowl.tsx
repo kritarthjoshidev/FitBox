@@ -4,8 +4,10 @@ import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BowlPalette } from '../data/menu';
 import { createStudioBowlTextures } from './pbrTextures';
+import { useBowlVariantLayers } from './BowlVariants';
 
 interface ProceduralFitBoxBowlProps {
+  bowlId: string;
   palette: BowlPalette;
   explodeRef: React.MutableRefObject<number>;
   lidCloseRef: React.MutableRefObject<number>;
@@ -35,6 +37,7 @@ function seededRandom(seed: number): () => number {
  *  + Clear snap lid that glides down ONLY during the Order/WhatsApp finale.
  */
 export function ProceduralFitBoxBowl({
+  bowlId,
   palette,
   explodeRef,
   lidCloseRef,
@@ -47,6 +50,9 @@ export function ProceduralFitBoxBowl({
 
   const tex = useMemo(() => createStudioBowlTextures(), []);
   useEffect(() => () => tex.dispose(), [tex]);
+
+  const variantLayers = useBowlVariantLayers(bowlId, tex);
+  const isMonday = bowlId === 'monday-chana-paneer';
 
   /* ---------------- Layer 01: Matte Kraft Bowl Geometry ---------------- */
   const bowlGeometry = useMemo(() => {
@@ -101,7 +107,7 @@ export function ProceduralFitBoxBowl({
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
+  }, [isMonday]);
 
   /* ---------------- Layer 03: Instanced Glazed Boiled Chana + Sesame ---------------- */
   const chanaMeshRef = useRef<THREE.InstancedMesh>(null);
@@ -143,7 +149,7 @@ export function ProceduralFitBoxBowl({
       }
       sesame.instanceMatrix.needsUpdate = true;
     }
-  }, []);
+  }, [isMonday]);
 
   /* ---------------- Layer 04: Seared Golden Paneer Cubes (RoundedBox) ---------------- */
   const paneerCubes = useMemo(() => {
@@ -244,7 +250,7 @@ export function ProceduralFitBoxBowl({
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
+  }, [isMonday]);
 
   /* ---------------- Layer 08: Delicate Herb Leaflets + Floating Sesame ---------------- */
   const topSesameRef = useRef<THREE.InstancedMesh>(null);
@@ -264,7 +270,7 @@ export function ProceduralFitBoxBowl({
       mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
-  }, []);
+  }, [isMonday]);
 
   const herbClusters = useMemo(() => {
     const rand = seededRandom(777);
@@ -393,166 +399,175 @@ export function ProceduralFitBoxBowl({
         </mesh>
       </group>
 
-      {/* 02. Fluffy Brown Rice / Grain Disc */}
-      <group ref={(el) => { layerRefs.current[1] = el; }}>
-        {/* Core cohesive disc */}
-        <mesh castShadow receiveShadow>
-          <cylinderGeometry args={[1.18, 1.15, 0.24, 56]} />
-          <meshStandardMaterial
-            color={palette.baseColor === '#4A2E20' ? '#5A3A28' : '#DECBA8'}
-            bumpMap={tex.riceBump}
-            bumpScale={0.045}
-            roughness={0.86}
-          />
-        </mesh>
-        {/* Packed 3D rice grains giving realistic fluffy silhouette */}
-        <instancedMesh ref={riceMeshRef} args={[undefined, undefined, riceCount]} castShadow receiveShadow>
-          <capsuleGeometry args={[0.042, 0.075, 4, 8]} />
-          <meshStandardMaterial roughness={0.78} metalness={0.02} />
-        </instancedMesh>
-      </group>
+      {/* Layers 02..08 — Monday uses exact Chana Paneer; Tue–Sat render their own unique 3D bowl! */}
+      {isMonday ? (
+        <>
+          {/* 02. Fluffy Brown Rice / Grain Disc */}
+          <group ref={(el) => { layerRefs.current[1] = el; }}>
+            <mesh castShadow receiveShadow>
+              <cylinderGeometry args={[1.18, 1.15, 0.24, 56]} />
+              <meshStandardMaterial
+                color="#DECBA8"
+                bumpMap={tex.riceBump}
+                bumpScale={0.045}
+                roughness={0.86}
+              />
+            </mesh>
+            <instancedMesh ref={riceMeshRef} args={[undefined, undefined, riceCount]} castShadow receiveShadow>
+              <capsuleGeometry args={[0.042, 0.075, 4, 8]} />
+              <meshStandardMaterial roughness={0.78} metalness={0.02} />
+            </instancedMesh>
+          </group>
 
-      {/* 03. Glazed Boiled Chana + Sesame */}
-      <group ref={(el) => { layerRefs.current[2] = el; }}>
-        <instancedMesh ref={chanaMeshRef} args={[undefined, undefined, chanaCount]} castShadow receiveShadow>
-          <sphereGeometry args={[0.145, 16, 14]} />
-          <meshPhysicalMaterial
-            roughness={0.28}
-            clearcoat={0.75}
-            clearcoatRoughness={0.22}
-          />
-        </instancedMesh>
-        <instancedMesh ref={chanaSesameRef} args={[undefined, undefined, chanaSesameCount]}>
-          <sphereGeometry args={[0.032, 8, 6]} />
-          <meshStandardMaterial color="#F7EFE0" roughness={0.55} />
-        </instancedMesh>
-      </group>
-
-      {/* 04. Seared Golden Paneer Cubes (RoundedBox + seared amber crust PBR) */}
-      <group ref={(el) => { layerRefs.current[3] = el; }}>
-        {paneerCubes.map((cube, i) => (
-          <RoundedBox
-            key={i}
-            args={cube.size}
-            radius={0.045}
-            smoothness={4}
-            position={cube.pos}
-            rotation={cube.rot}
-            castShadow
-            receiveShadow
-          >
-            <meshPhysicalMaterial
-              color={palette.cubeColor}
-              map={tex.paneerMap}
-              bumpMap={tex.paneerBump}
-              bumpScale={0.026}
-              roughness={0.44}
-              clearcoat={0.3}
-              clearcoatRoughness={0.38}
-            />
-          </RoundedBox>
-        ))}
-      </group>
-
-      {/* 05. Crisp Diced Cucumber Cubes + Glossy Dressing Drizzle */}
-      <group ref={(el) => { layerRefs.current[4] = el; }}>
-        {cucumberCubes.map((c, i) => (
-          <RoundedBox
-            key={i}
-            args={[c.size, c.size * 0.85, c.size]}
-            radius={0.028}
-            smoothness={3}
-            position={c.pos}
-            rotation={c.rot}
-            castShadow
-            receiveShadow
-          >
-            <meshPhysicalMaterial
-              map={tex.cucumberMap}
-              roughness={0.24}
-              clearcoat={0.58}
-              clearcoatRoughness={0.25}
-            />
-          </RoundedBox>
-        ))}
-        <mesh geometry={cucumberDrizzle} castShadow>
-          <meshPhysicalMaterial
-            color={palette.drizzleColor}
-            roughness={0.14}
-            clearcoat={0.92}
-            clearcoatRoughness={0.1}
-          />
-        </mesh>
-      </group>
-
-      {/* 06. Glossy Halved Cherry Tomatoes (Dome + Seed-Cavity Cut Face) */}
-      <group ref={(el) => { layerRefs.current[5] = el; }}>
-        {tomatoes.map((tm, i) => (
-          <group key={i} position={tm.pos} rotation={tm.rot}>
-            {/* Glossy red outer hemisphere */}
-            <mesh rotation={[Math.PI, 0, 0]} castShadow receiveShadow>
-              <sphereGeometry args={[0.25, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          {/* 03. Glazed Boiled Chana + Sesame */}
+          <group ref={(el) => { layerRefs.current[2] = el; }}>
+            <instancedMesh ref={chanaMeshRef} args={[undefined, undefined, chanaCount]} castShadow receiveShadow>
+              <sphereGeometry args={[0.145, 16, 14]} />
               <meshPhysicalMaterial
-                color="#C92C1E"
+                roughness={0.28}
+                clearcoat={0.75}
+                clearcoatRoughness={0.22}
+              />
+            </instancedMesh>
+            <instancedMesh ref={chanaSesameRef} args={[undefined, undefined, chanaSesameCount]}>
+              <sphereGeometry args={[0.032, 8, 6]} />
+              <meshStandardMaterial color="#F7EFE0" roughness={0.55} />
+            </instancedMesh>
+          </group>
+
+          {/* 04. Seared Golden Paneer Cubes (RoundedBox + seared amber crust PBR) */}
+          <group ref={(el) => { layerRefs.current[3] = el; }}>
+            {paneerCubes.map((cube, i) => (
+              <RoundedBox
+                key={i}
+                args={cube.size}
+                radius={0.045}
+                smoothness={4}
+                position={cube.pos}
+                rotation={cube.rot}
+                castShadow
+                receiveShadow
+              >
+                <meshPhysicalMaterial
+                  color={palette.cubeColor}
+                  map={tex.paneerMap}
+                  bumpMap={tex.paneerBump}
+                  bumpScale={0.026}
+                  roughness={0.44}
+                  clearcoat={0.3}
+                  clearcoatRoughness={0.38}
+                />
+              </RoundedBox>
+            ))}
+          </group>
+
+          {/* 05. Crisp Diced Cucumber Cubes + Glossy Dressing Drizzle */}
+          <group ref={(el) => { layerRefs.current[4] = el; }}>
+            {cucumberCubes.map((c, i) => (
+              <RoundedBox
+                key={i}
+                args={[c.size, c.size * 0.85, c.size]}
+                radius={0.028}
+                smoothness={3}
+                position={c.pos}
+                rotation={c.rot}
+                castShadow
+                receiveShadow
+              >
+                <meshPhysicalMaterial
+                  map={tex.cucumberMap}
+                  roughness={0.24}
+                  clearcoat={0.58}
+                  clearcoatRoughness={0.25}
+                />
+              </RoundedBox>
+            ))}
+            <mesh geometry={cucumberDrizzle} castShadow>
+              <meshPhysicalMaterial
+                color={palette.drizzleColor}
                 roughness={0.14}
-                clearcoat={0.95}
-                clearcoatRoughness={0.12}
+                clearcoat={0.92}
+                clearcoatRoughness={0.1}
               />
             </mesh>
-            {/* Flat detailed cut face with gel pockets & seeds */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
-              <circleGeometry args={[0.25, 24]} />
+          </group>
+
+          {/* 06. Glossy Halved Cherry Tomatoes (Dome + Seed-Cavity Cut Face) */}
+          <group ref={(el) => { layerRefs.current[5] = el; }}>
+            {tomatoes.map((tm, i) => (
+              <group key={i} position={tm.pos} rotation={tm.rot}>
+                <mesh rotation={[Math.PI, 0, 0]} castShadow receiveShadow>
+                  <sphereGeometry args={[0.25, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                  <meshPhysicalMaterial
+                    color="#C92C1E"
+                    roughness={0.14}
+                    clearcoat={0.95}
+                    clearcoatRoughness={0.12}
+                  />
+                </mesh>
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
+                  <circleGeometry args={[0.25, 24]} />
+                  <meshPhysicalMaterial
+                    map={tex.tomatoCutMap}
+                    roughness={0.18}
+                    clearcoat={0.85}
+                    clearcoatRoughness={0.18}
+                  />
+                </mesh>
+              </group>
+            ))}
+          </group>
+
+          {/* 07. Ruby Pomegranate Arils (Faceted Glossy Crimson Jewels) */}
+          <group ref={(el) => { layerRefs.current[6] = el; }}>
+            <instancedMesh ref={pomRef} args={[undefined, undefined, pomCount]} castShadow>
+              <dodecahedronGeometry args={[0.088, 1]} />
               <meshPhysicalMaterial
-                map={tex.tomatoCutMap}
-                roughness={0.18}
-                clearcoat={0.85}
-                clearcoatRoughness={0.18}
+                roughness={0.12}
+                clearcoat={1.0}
+                clearcoatRoughness={0.08}
+                metalness={0.06}
               />
-            </mesh>
+            </instancedMesh>
           </group>
-        ))}
-      </group>
 
-      {/* 07. Ruby Pomegranate Arils (Faceted Glossy Crimson Jewels) */}
-      <group ref={(el) => { layerRefs.current[6] = el; }}>
-        <instancedMesh ref={pomRef} args={[undefined, undefined, pomCount]} castShadow>
-          <dodecahedronGeometry args={[0.088, 1]} />
-          <meshPhysicalMaterial
-            roughness={0.12}
-            clearcoat={1.0}
-            clearcoatRoughness={0.08}
-            metalness={0.06}
-          />
-        </instancedMesh>
-      </group>
-
-      {/* 08. Fresh Herb Garnish & Toasted Sesame Seeds */}
-      <group ref={(el) => { layerRefs.current[7] = el; }}>
-        {herbClusters.map((h, i) => (
-          <group key={i} position={h.pos} rotation={h.rot} scale={h.scale}>
-            <mesh castShadow>
-              <circleGeometry args={[0.14, 7]} />
-              <meshStandardMaterial
-                color="#5B7A3B"
-                roughness={0.62}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-            <mesh position={[0.11, 0.02, 0.06]} rotation={[0.1, 0.4, -0.3]} castShadow>
-              <circleGeometry args={[0.1, 6]} />
-              <meshStandardMaterial
-                color="#6F8F48"
-                roughness={0.62}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
+          {/* 08. Fresh Herb Garnish & Toasted Sesame Seeds */}
+          <group ref={(el) => { layerRefs.current[7] = el; }}>
+            {herbClusters.map((h, i) => (
+              <group key={i} position={h.pos} rotation={h.rot} scale={h.scale}>
+                <mesh castShadow>
+                  <circleGeometry args={[0.14, 7]} />
+                  <meshStandardMaterial
+                    color="#5B7A3B"
+                    roughness={0.62}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+                <mesh position={[0.11, 0.02, 0.06]} rotation={[0.1, 0.4, -0.3]} castShadow>
+                  <circleGeometry args={[0.1, 6]} />
+                  <meshStandardMaterial
+                    color="#6F8F48"
+                    roughness={0.62}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              </group>
+            ))}
+            <instancedMesh ref={topSesameRef} args={[undefined, undefined, topSesameCount]}>
+              <sphereGeometry args={[0.036, 8, 6]} />
+              <meshStandardMaterial color="#F2E7D0" roughness={0.5} />
+            </instancedMesh>
           </group>
-        ))}
-        <instancedMesh ref={topSesameRef} args={[undefined, undefined, topSesameCount]}>
-          <sphereGeometry args={[0.036, 8, 6]} />
-          <meshStandardMaterial color="#F2E7D0" roughness={0.5} />
-        </instancedMesh>
-      </group>
+        </>
+      ) : (
+        <>
+          {variantLayers.map((node, i) => (
+            <group key={`${bowlId}-${i}`} ref={(el) => { layerRefs.current[i + 1] = el; }}>
+              {node}
+            </group>
+          ))}
+        </>
+      )}
 
       {/* Fresh-Seal Translucent Snap Lid (Order Finale only) */}
       <group ref={lidRef} visible={false} position={[0, 1.55, 0]}>

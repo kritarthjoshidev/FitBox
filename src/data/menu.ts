@@ -202,64 +202,70 @@ export interface BowlLayerSpec {
   copy: string;
 }
 
-export const BOWL_LAYERS: BowlLayerSpec[] = [
-  {
-    id: 1,
-    indexLabel: '01',
-    name: 'Kraft Meal Bowl',
-    tag: 'Earth-First',
-    copy: 'Matte tan food-grade kraft bowl with a rolled rim that keeps every layer crisp and warm.',
-  },
-  {
-    id: 2,
-    indexLabel: '02',
-    name: 'Brown Rice & Grain Base',
-    tag: 'Slow Fuel',
-    copy: 'Fluffy whole-grain brown rice, quinoa, rolled oats, or soaked chia — always zero maida.',
-  },
-  {
-    id: 3,
-    indexLabel: '03',
-    name: 'Glazed Boiled Chana',
-    tag: 'Protein Rich',
-    copy: 'Plump golden-brown chickpeas lightly glazed with tangy house seasoning and sesame.',
-  },
-  {
-    id: 4,
-    indexLabel: '04',
-    name: 'Seared Golden Paneer',
-    tag: 'Artisan Cut',
-    copy: 'Thick cottage cheese cubes pan-seared until golden at the edges for rich savory bite.',
-  },
-  {
-    id: 5,
-    indexLabel: '05',
-    name: 'Crisp Dressed Cucumber',
-    tag: 'Pure Veg',
-    copy: 'Fresh diced cucumber lightly tossed in our warm homemade dressing with toasted sesame.',
-  },
-  {
-    id: 6,
-    indexLabel: '06',
-    name: 'Halved Cherry Tomatoes',
-    tag: 'Morning Cut',
-    copy: 'Sweet halved cherry tomatoes bursting with fresh juiciness and bright balanced acidity.',
-  },
-  {
-    id: 7,
-    indexLabel: '07',
-    name: 'Ruby Pomegranate Arils',
-    tag: 'Antioxidant',
-    copy: 'Jewel-like crimson pomegranate pearls adding crisp pops of natural sweetness.',
-  },
-  {
-    id: 8,
-    indexLabel: '08',
-    name: 'Fresh Herb & Sesame',
-    tag: 'Homemade',
-    copy: 'Finished with fragrant fresh herb sprigs and toasted white sesame seeds right before sealing.',
-  },
-];
+export const BOWL_LAYERS_BY_ID: Record<string, BowlLayerSpec[]> = {
+  'monday-chana-paneer': [
+    { id: 1, indexLabel: '01', name: 'Kraft Meal Bowl', tag: 'Earth-First', copy: 'Matte tan food-grade kraft bowl with a rolled rim keeping every layer fresh.' },
+    { id: 2, indexLabel: '02', name: 'Brown Rice Base', tag: 'Slow Fuel', copy: 'Fluffy whole-grain brown rice base — always zero maida and filling.' },
+    { id: 3, indexLabel: '03', name: 'Glazed Boiled Chana', tag: 'Protein Rich', copy: 'Plump golden-brown chickpeas tossed with tangy seasoning and sesame.' },
+    { id: 4, indexLabel: '04', name: 'Seared Golden Paneer', tag: 'Artisan Cut', copy: 'Thick cottage cheese cubes pan-seared until golden at the edges.' },
+    { id: 5, indexLabel: '05', name: 'Crisp Diced Cucumber', tag: 'Pure Veg', copy: 'Fresh cucumber cubes lightly drizzled with homemade tangy dressing.' },
+    { id: 6, indexLabel: '06', name: 'Halved Cherry Tomatoes', tag: 'Morning Cut', copy: 'Sweet halved cherry tomatoes bursting with crisp acidity.' },
+    { id: 7, indexLabel: '07', name: 'Ruby Pomegranate Arils', tag: 'Antioxidant', copy: 'Jewel-like crimson pomegranate pearls for bright natural crunch.' },
+    { id: 8, indexLabel: '08', name: 'Herb & Toasted Sesame', tag: 'Homemade', copy: 'Finished with fresh herb sprigs and white sesame right before sealing.' },
+  ],
+  'tuesday-paneer-power': [
+    { id: 1, indexLabel: '01', name: 'Kraft Meal Bowl', tag: 'Earth-First', copy: 'Sturdy kraft bowl with charcoal belly band for morning batch delivery.' },
+    { id: 2, indexLabel: '02', name: 'Fluffy Grain Base', tag: 'Slow Fuel', copy: 'Warm protein-friendly grain base keeping energy steady all morning.' },
+    { id: 3, indexLabel: '03', name: 'Spiced Tandoori Paneer', tag: 'High Protein', copy: 'Golden-spiced paneer cubes lightly seared with warm Indian aromatics.' },
+    { id: 4, indexLabel: '04', name: 'Roasted Sweet Corn', tag: 'Golden Crunch', copy: 'Plump sweet corn kernels adding natural sweetness and bite.' },
+    { id: 5, indexLabel: '05', name: 'Fresh Moong Sprouts', tag: 'Living Food', copy: 'Crunchy sprouted moong legumes packed with plant protein and fiber.' },
+    { id: 6, indexLabel: '06', name: 'Chickpeas & Carrot', tag: 'Crisp Layer', copy: 'Roasted chickpeas paired with shaved orange carrot ribbons.' },
+    { id: 7, indexLabel: '07', name: 'Nutrient Microgreens', tag: 'Fresh Greens', copy: 'Tender delicate greens harvested crisp for everyday micronutrients.' },
+    { id: 8, indexLabel: '08', name: 'Sesame & Herb Finish', tag: 'Homemade', copy: 'Toasted sesame seeds and fresh herbs sprinkled on top.' },
+  ],
+  'wednesday-fresh-fruit': [
+    { id: 1, indexLabel: '01', name: 'Kraft Meal Bowl', tag: 'Earth-First', copy: 'Clean kraft bowl keeping morning-cut fruit chilled and bright.' },
+    { id: 2, indexLabel: '02', name: 'Ripe Banana Medallions', tag: 'Natural Fuel', copy: 'Thick creamy banana coins lining the base for smooth natural energy.' },
+    { id: 3, indexLabel: '03', name: 'Fresh Strawberries', tag: 'Vitamin C', copy: 'Glossy halved ripe strawberries layered fresh every morning.' },
+    { id: 4, indexLabel: '04', name: 'Green Kiwi Slices', tag: 'Tangy Pop', copy: 'Hand-sliced emerald kiwi rounds bursting with refreshing tang.' },
+    { id: 5, indexLabel: '05', name: 'Plump Blueberries', tag: 'Antioxidant', copy: 'Cool deep-indigo blueberries adding juicy berry richness.' },
+    { id: 6, indexLabel: '06', name: 'Ruby Pomegranate Arils', tag: 'Crunch', copy: 'Sparkling crimson pomegranate pearls layered for crisp contrast.' },
+    { id: 7, indexLabel: '07', name: 'Roasted Almonds & Seeds', tag: 'Healthy Fats', copy: 'Toasted whole almonds and mixed seeds for satisfying crunch.' },
+    { id: 8, indexLabel: '08', name: 'Fresh Mint Sprig', tag: 'Cooling Finish', copy: 'Aromatic fresh mint leaves crowning the mid-week reset bowl.' },
+  ],
+  'thursday-quinoa-veggie': [
+    { id: 1, indexLabel: '01', name: 'Kraft Meal Bowl', tag: 'Earth-First', copy: 'Food-grade kraft bowl with terracotta sleeve keeping warmth locked in.' },
+    { id: 2, indexLabel: '02', name: 'Tri-Color Quinoa Base', tag: 'Complete Protein', copy: 'Fluffy ivory, red, and golden quinoa cooked fresh every morning.' },
+    { id: 3, indexLabel: '03', name: 'Steamed Broccoli Florets', tag: 'Fiber Rich', copy: 'Tender crisp-green broccoli florets full of crunch and nutrients.' },
+    { id: 4, indexLabel: '04', name: 'Golden Chickpeas', tag: 'Plant Protein', copy: 'Lightly roasted chickpeas seasoned with warm earthy herbs.' },
+    { id: 5, indexLabel: '05', name: 'Roasted Bell Peppers', tag: 'Oven Charred', copy: 'Sweet red and yellow pepper strips kissed by high heat.' },
+    { id: 6, indexLabel: '06', name: 'Caramelized Carrot Cubes', tag: 'Root Veg', copy: 'Roasted sweet orange carrot and veggie cubes for savory depth.' },
+    { id: 7, indexLabel: '07', name: 'Warm Tahini Drizzle', tag: 'Homemade', copy: 'Silky small-batch herb dressing ribboned gently across veggies.' },
+    { id: 8, indexLabel: '08', name: 'Fresh Herb Garnish', tag: 'Aromatic', copy: 'Finished with chopped garden herbs right before lidding.' },
+  ],
+  'friday-chocolate-oats': [
+    { id: 1, indexLabel: '01', name: 'Kraft Meal Bowl', tag: 'Earth-First', copy: 'Insulated kraft bowl suited for rich chilled or warm cocoa oats.' },
+    { id: 2, indexLabel: '02', name: 'Cocoa Rolled Oats Base', tag: 'Whole Grain', copy: 'Velvety dark-cocoa infused rolled oats — zero refined sugar or maida.' },
+    { id: 3, indexLabel: '03', name: 'Fresh Banana Slices', tag: 'Natural Sweet', copy: 'Thick ripe banana medallions fanned cleanly over the oats.' },
+    { id: 4, indexLabel: '04', name: 'Dark Choco Chips', tag: 'Indulgent', copy: 'Rich dark chocolate chunks melting gently into warm oats.' },
+    { id: 5, indexLabel: '05', name: 'Roasted Almonds', tag: 'Nutty Crunch', copy: 'Crunchy toasted whole and slivered almonds for texture.' },
+    { id: 6, indexLabel: '06', name: 'Cacao Nibs & Drizzle', tag: 'Pure Cocoa', copy: 'Roasted cacao nibs with a silky dark cocoa ribbon swirl.' },
+    { id: 7, indexLabel: '07', name: 'Chia Seed Cloud', tag: 'Omega-3', copy: 'Fine nutrient-dense chia seeds dusted evenly across the top.' },
+    { id: 8, indexLabel: '08', name: 'Cocoa Dust Finish', tag: 'Dessert-Like', copy: 'Light pure-cocoa dusting making Friday feel like a healthy treat.' },
+  ],
+  'saturday-chia-pudding': [
+    { id: 1, indexLabel: '01', name: 'Kraft Meal Bowl', tag: 'Earth-First', copy: 'Clean kraft bowl with muted gold band keeping pudding chilled.' },
+    { id: 2, indexLabel: '02', name: 'Creamy Chia Pudding', tag: 'Slow Soaked', copy: 'Overnight milk-soaked chia pearls creating a silky spoonable base.' },
+    { id: 3, indexLabel: '03', name: 'Halved Strawberries', tag: 'Berry Fresh', copy: 'Sweet ruby strawberry halves adding vibrant bright contrast.' },
+    { id: 4, indexLabel: '04', name: 'Fresh Blueberries', tag: 'Antioxidant', copy: 'Plump dark-indigo blueberries nestled over creamy chia.' },
+    { id: 5, indexLabel: '05', name: 'Green Kiwi Slices', tag: 'Refreshing', copy: 'Crisp tangy kiwi rounds cutting beautifully through creamy milk.' },
+    { id: 6, indexLabel: '06', name: 'Toasted Pumpkin Seeds', tag: 'Mineral Rich', copy: 'Golden-olive roasted pepitas for earthy crunch and magnesium.' },
+    { id: 7, indexLabel: '07', name: 'Light Honey Ribbon', tag: 'Natural Sweet', copy: 'Delicate golden honey drizzle adding gentle Saturday sweetness.' },
+    { id: 8, indexLabel: '08', name: 'Fresh Mint Sprig', tag: 'Cooling Finish', copy: 'Bright crisp mint leaves topping off the weekend bowl.' },
+  ],
+};
+
+export const BOWL_LAYERS: BowlLayerSpec[] = BOWL_LAYERS_BY_ID['monday-chana-paneer'];
 
 export const BRAND_USPS = [
   {

@@ -17,7 +17,7 @@ import {
   Truck,
 } from 'lucide-react';
 import {
-  BOWL_LAYERS,
+  BOWL_LAYERS_BY_ID,
   BRAND_USPS,
   buildQuickWhatsAppUrl,
   buildWhatsAppOrderUrl,
@@ -67,7 +67,9 @@ export function App() {
   });
 
   const activeBowl = WEEKLY_MENU[selectedBowlIndex];
-  const activeLayer = BOWL_LAYERS[activeLayerIndex];
+  const activeBowlLayers =
+    BOWL_LAYERS_BY_ID[activeBowl.id] ?? BOWL_LAYERS_BY_ID['monday-chana-paneer'];
+  const activeLayer = activeBowlLayers[activeLayerIndex] ?? activeBowlLayers[0];
 
   const openBooking = (
     plan: 'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)',
@@ -113,8 +115,8 @@ export function App() {
           scrollStateRef.current.explode = Math.max(0, Math.min(1, explodeAmount));
 
           const idx = Math.min(
-            BOWL_LAYERS.length - 1,
-            Math.floor(p * BOWL_LAYERS.length)
+            7,
+            Math.floor(p * 8)
           );
           setActiveLayerIndex(idx);
         },
@@ -235,6 +237,7 @@ export function App() {
       {/* Persistent 3D 8-layer FitBox Bowl Canvas */}
       <CanvasErrorBoundary>
         <FitBoxScene
+          bowlId={activeBowl.id}
           palette={activeBowl.palette}
           scrollStateRef={scrollStateRef}
         />
@@ -411,7 +414,7 @@ export function App() {
 
               <div className="md:col-span-4">
                 <div className="rounded-3xl border border-gold/35 bg-ivory/92 p-2.5 shadow-card backdrop-blur-sm">
-                  {BOWL_LAYERS.map((layer, index) => {
+                  {activeBowlLayers.map((layer, index) => {
                     const isActive = index === activeLayerIndex;
                     return (
                       <button

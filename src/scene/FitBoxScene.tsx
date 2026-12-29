@@ -13,6 +13,7 @@ export interface SceneScrollState {
 }
 
 interface FitBoxSceneProps {
+  bowlId: string;
   palette: BowlPalette;
   scrollStateRef: React.MutableRefObject<SceneScrollState>;
 }
@@ -47,6 +48,7 @@ function GlbFitBoxBowl({
 }
 
 function SceneRig({
+  bowlId,
   palette,
   scrollStateRef,
   hasGlb,
@@ -144,6 +146,7 @@ function SceneRig({
         </Suspense>
       ) : (
         <ProceduralFitBoxBowl
+          bowlId={bowlId}
           palette={palette}
           explodeRef={explodeRef}
           lidCloseRef={lidCloseRef}
@@ -154,7 +157,7 @@ function SceneRig({
   );
 }
 
-export function FitBoxScene({ palette, scrollStateRef }: FitBoxSceneProps) {
+export function FitBoxScene({ bowlId, palette, scrollStateRef }: FitBoxSceneProps) {
   const [hasGlb, setHasGlb] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -252,6 +255,7 @@ export function FitBoxScene({ palette, scrollStateRef }: FitBoxSceneProps) {
         </Environment>
 
         <SceneRig
+          bowlId={bowlId}
           palette={palette}
           scrollStateRef={scrollStateRef}
           hasGlb={hasGlb}
