@@ -156,6 +156,7 @@ function SceneRig({
 
 export function FitBoxScene({ palette, scrollStateRef }: FitBoxSceneProps) {
   const [hasGlb, setHasGlb] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -177,6 +178,10 @@ export function FitBoxScene({ palette, scrollStateRef }: FitBoxSceneProps) {
     };
   }, []);
 
+  if (contextLost) {
+    return null;
+  }
+
   return (
     <div
       ref={wrapperRef}
@@ -185,7 +190,8 @@ export function FitBoxScene({ palette, scrollStateRef }: FitBoxSceneProps) {
     >
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
+        resize={{ scroll: false, debounce: { scroll: 50, resize: 120 } }}
         camera={{ position: [0, 0.65, 5.6], fov: 37 }}
         gl={{
           antialias: true,
@@ -193,6 +199,14 @@ export function FitBoxScene({ palette, scrollStateRef }: FitBoxSceneProps) {
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
+        }}
+        onCreated={({ gl }) => {
+          const canvas = gl.domElement;
+          const onLost = (e: Event) => {
+            e.preventDefault();
+            setContextLost(true);
+          };
+          canvas.addEventListener('webglcontextlost', onLost, { once: true });
         }}
       >
         {/* Crisp soft commercial food-studio lighting matching the uploaded reference photo */}

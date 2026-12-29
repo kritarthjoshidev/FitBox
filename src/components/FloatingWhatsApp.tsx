@@ -15,8 +15,9 @@ export function FloatingWhatsApp() {
         <span className="relative inline-flex h-3 w-3 rounded-full bg-gold" />
       </span>
       <MessageCircle className="h-5 w-5 text-ivory" />
-      <span className="font-display text-xs font-bold uppercase tracking-[0.12em]">
-        WhatsApp
+      <span className="font-display text-xs font-bold uppercase tracking-[0.1em]">
+        <span className="sm:hidden">Order</span>
+        <span className="hidden sm:inline">Order on WhatsApp</span>
       </span>
     </a>
   );

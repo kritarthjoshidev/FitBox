@@ -23,6 +23,7 @@ import {
   buildWhatsAppOrderUrl,
   DELIVERY_WINDOW,
   FSSAI_NUMBER,
+  INSTAGRAM_URL,
   ORDER_CUTOFF,
   PUNE_LOCALITIES,
   TRUST_GALLERY,
@@ -181,11 +182,18 @@ export function App() {
       });
     });
 
-    const handleResize = () => ScrollTrigger.refresh();
+    let resizeTimer = 0;
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 160);
+    };
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
 
     return () => {
+      window.clearTimeout(resizeTimer);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
       ctx.revert();
       gsap.ticker.remove(raf);
       lenis.destroy();
@@ -556,6 +564,35 @@ export function App() {
                   </article>
                 );
               })}
+            </div>
+            {/* Subscription vs Single Bowl Highlight Strip directly below menu grid */}
+            <div className="reveal-card mt-12 flex flex-col items-center justify-between gap-5 rounded-3xl border-2 border-terracotta bg-ivory p-6 text-center shadow-card sm:p-8 lg:flex-row lg:text-left">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-terracotta px-4 py-1.5 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-ivory">
+                  <Truck className="h-3.5 w-3.5 text-gold-soft" />
+                  Free Delivery on Weekly Subscriptions
+                </span>
+                <p className="mt-3 font-display text-base font-bold text-espresso sm:text-lg">
+                  Mon–Sat Morning Batch Delivery • Single Bowl Delivery Extra
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => openBooking('Weekly Subscription (Mon–Sat)')}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-terracotta px-6 py-3.5 font-display text-xs font-extrabold uppercase tracking-[0.1em] text-ivory shadow-tactile transition hover:bg-terracotta-dark"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Book Weekly Plan (₹{WEEKLY_TOTAL_PRICE}/week)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openBooking('Single Trial Bowl')}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-espresso/20 bg-white px-5 py-3.5 font-display text-xs font-bold uppercase tracking-[0.1em] text-espresso transition hover:border-terracotta hover:text-terracotta"
+                >
+                  Single Trial Bowl
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -1026,6 +1063,7 @@ export function App() {
             </div>
           </div>
         </section>
+
       </main>
 
       {/* ------------------------------------------------------------------ */}
@@ -1039,10 +1077,30 @@ export function App() {
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-espresso/70">
                 100% pure veg, protein-rich meal bowls prepared fresh every morning in Pune with zero maida and homemade house dressings.
               </p>
-              <p className="mt-3 inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-ivory-deep px-3 py-1.5 font-mono text-[11px] font-semibold text-espresso/80">
-                <ShieldCheck className="h-3.5 w-3.5 text-terracotta" />
-                FSSAI Reg. No.: {FSSAI_NUMBER}
-              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <p className="inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-ivory-deep px-3 py-1.5 font-mono text-[11px] font-semibold text-espresso/80">
+                  <ShieldCheck className="h-3.5 w-3.5 text-terracotta" />
+                  FSSAI Reg. No.: {FSSAI_NUMBER}
+                </p>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-3 py-1.5 font-display text-[11px] font-bold uppercase tracking-[0.08em] text-espresso transition hover:border-terracotta hover:text-terracotta"
+                >
+                  <Instagram className="h-3.5 w-3.5 text-terracotta" />
+                  Instagram
+                </a>
+                <a
+                  href={buildQuickWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-3 py-1.5 font-display text-[11px] font-bold uppercase tracking-[0.08em] text-espresso transition hover:border-terracotta hover:text-terracotta"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-terracotta" />
+                  WhatsApp
+                </a>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-8 text-sm">

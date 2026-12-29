@@ -27,9 +27,11 @@ export interface BowlItem {
 }
 
 export const DELIVERY_WINDOW = '7:30 AM – 9:30 AM';
-export const ORDER_CUTOFF = 'Order before 9:00 PM for next morning';
+export const ORDER_CUTOFF = "Order before 9:00 PM for next morning's fresh batch.";
 /** Replace with your real 14-digit FSSAI registration number before final launch */
 export const FSSAI_NUMBER = '00000000000000';
+/** Replace with your real Instagram profile URL before final launch */
+export const INSTAGRAM_URL = 'https://instagram.com/fitboxpune';
 
 export const WEEKLY_MENU: BowlItem[] = [
   {
