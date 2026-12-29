@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Truck,
+  Users,
 } from 'lucide-react';
 import {
   BOWL_LAYERS_BY_ID,
@@ -22,7 +23,9 @@ import {
   buildQuickWhatsAppUrl,
   buildWhatsAppOrderUrl,
   DELIVERY_WINDOW,
+  EXTRA_PROTEIN_PRICE,
   FSSAI_NUMBER,
+  getTodayBowlInfo,
   INSTAGRAM_URL,
   ORDER_CUTOFF,
   PUNE_LOCALITIES,
@@ -31,6 +34,7 @@ import {
   WEEKLY_TOTAL_PRICE,
   type PuneLocality,
 } from './data/menu';
+import { useCutoffCountdown } from './hooks/useCutoffCountdown';
 import { FitBoxLogo } from './components/FitBoxLogo';
 import { Navbar } from './components/Navbar';
 import { Preloader } from './components/Preloader';
@@ -43,7 +47,9 @@ import { FitBoxScene, type SceneScrollState } from './scene/FitBoxScene';
 gsap.registerPlugin(ScrollTrigger);
 
 export function App() {
-  const [selectedBowlIndex, setSelectedBowlIndex] = useState(0);
+  const [todayInfo] = useState(() => getTodayBowlInfo());
+  const cutoff = useCutoffCountdown();
+  const [selectedBowlIndex, setSelectedBowlIndex] = useState(() => todayInfo.index);
   const [activeLayerIndex, setActiveLayerIndex] = useState(0);
   const [activeSection, setActiveSection] = useState('hero');
   const [modalOpen, setModalOpen] = useState(false);
@@ -57,6 +63,8 @@ export function App() {
   const [orderPlan, setOrderPlan] = useState<
     'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)'
   >('Weekly Subscription (Mon–Sat)');
+  const [orderExtraProtein, setOrderExtraProtein] = useState(false);
+  const [orderJainPrep, setOrderJainPrep] = useState(false);
   const [packedConfirm, setPackedConfirm] = useState(false);
 
   const scrollStateRef = useRef<SceneScrollState>({
@@ -69,7 +77,6 @@ export function App() {
   const activeBowl = WEEKLY_MENU[selectedBowlIndex];
   const activeBowlLayers =
     BOWL_LAYERS_BY_ID[activeBowl.id] ?? BOWL_LAYERS_BY_ID['monday-chana-paneer'];
-  const activeLayer = activeBowlLayers[activeLayerIndex] ?? activeBowlLayers[0];
 
   const openBooking = (
     plan: 'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)',
@@ -208,6 +215,15 @@ export function App() {
     );
   };
 
+  const isOrderWeekly = orderPlan === 'Weekly Subscription (Mon–Sat)';
+  const orderAddOnCost = orderExtraProtein
+    ? isOrderWeekly
+      ? EXTRA_PROTEIN_PRICE * 6
+      : EXTRA_PROTEIN_PRICE
+    : 0;
+  const orderComputedTotal =
+    (isOrderWeekly ? WEEKLY_TOTAL_PRICE : activeBowl.price) + orderAddOnCost;
+
   const handleInlineWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();
     setPackedConfirm(true);
@@ -215,11 +231,13 @@ export function App() {
       name: orderName,
       locality: orderLocality,
       planType: orderPlan,
-      bowlName:
-        orderPlan === 'Weekly Subscription (Mon–Sat)'
-          ? `Full Mon–Sat Weekly Plan (₹${WEEKLY_TOTAL_PRICE})`
-          : `${activeBowl.day} — ${activeBowl.name} (₹${activeBowl.price})`,
+      bowlName: isOrderWeekly
+        ? `Full Mon–Sat Weekly Plan (₹${WEEKLY_TOTAL_PRICE})`
+        : `${activeBowl.day} — ${activeBowl.name} (₹${activeBowl.price})`,
       slot: `Morning Batch (${DELIVERY_WINDOW})`,
+      extraProtein: orderExtraProtein,
+      jainPrep: orderJainPrep,
+      totalPrice: orderComputedTotal,
     });
     window.open(url, '_blank', 'noopener,noreferrer');
     window.setTimeout(() => setPackedConfirm(false), 3500);
@@ -283,6 +301,11 @@ export function App() {
                 <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-gold-soft">
                   {activeBowl.day} Signature Bowl
                 </p>
+                {selectedBowlIndex === todayInfo.index && (
+                  <span className="rounded-full border border-gold/60 bg-espresso/35 px-2.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-gold-soft backdrop-blur-sm">
+                    {todayInfo.badgeText}
+                  </span>
+                )}
                 <span className="rounded-full bg-ivory px-3 py-0.5 font-display text-sm font-extrabold text-terracotta shadow-sm">
                   ₹{activeBowl.price}
                 </span>
@@ -331,8 +354,10 @@ export function App() {
                   <ArrowUpRight className="h-4 w-4 text-gold" />
                 </button>
               </div>
-              <p className="mt-3 text-xs text-ivory/80">
-                {DELIVERY_WINDOW} Morning Batch · {ORDER_CUTOFF}
+              <p className="mt-3 flex min-h-[1.25rem] flex-wrap items-center gap-x-2 text-xs text-ivory/85">
+                <span>{DELIVERY_WINDOW} Morning Batch</span>
+                <span className="text-gold">•</span>
+                <span className="font-semibold text-gold-soft">{cutoff.label}</span>
               </p>
             </div>
 
@@ -384,15 +409,6 @@ export function App() {
           className="studio-ivory-bg warm-grain relative min-h-[160vh] px-5 py-24 sm:px-8 lg:px-14"
         >
           <div className="sticky top-20 z-20 mx-auto flex min-h-[78vh] max-w-7xl flex-col justify-between">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-2 z-0 flex select-none justify-center overflow-hidden"
-            >
-              <span className="font-display text-[22vw] font-extrabold leading-none tracking-[-0.05em] text-terracotta/10 sm:text-[18vw]">
-                {activeLayer.indexLabel}/08
-              </span>
-            </div>
-
             <div className="relative z-20 grid flex-1 items-center gap-10 md:grid-cols-12">
               <div className="md:col-span-4">
                 <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-terracotta">
@@ -517,6 +533,11 @@ export function App() {
                       >
                         {bowl.day}
                       </span>
+                      {index === todayInfo.index && (
+                        <span className="absolute right-4 top-4 rounded-full border border-gold/60 bg-ivory/95 px-2.5 py-1 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-terracotta shadow-sm backdrop-blur-sm">
+                          {todayInfo.badgeText}
+                        </span>
+                      )}
                       <span className="absolute bottom-3 right-3 rounded-2xl border border-gold/50 bg-ivory/95 px-3.5 py-1.5 font-display text-xl font-extrabold text-terracotta shadow-sm backdrop-blur-sm">
                         ₹{bowl.price}
                       </span>
@@ -722,6 +743,33 @@ export function App() {
               </div>
             </div>
 
+            {/* Gym Buddy / Hostel Group Offer Banner */}
+            <div className="reveal-card mt-8 flex flex-col items-start justify-between gap-5 rounded-3xl border border-gold/50 bg-espresso p-6 text-ivory shadow-card sm:flex-row sm:items-center sm:p-8">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-3.5 py-1 font-display text-[10px] font-bold uppercase tracking-[0.16em] text-gold-soft">
+                  <Users className="h-3.5 w-3.5 text-gold" />
+                  Group &amp; Hostel Special
+                </span>
+                <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-ivory sm:text-3xl">
+                  Order with 3+ Friends / Hostel Group — Extra 10% Off
+                </h3>
+                <p className="mt-1.5 text-sm text-ivory/75">
+                  Same-building or gym batch drop across Pune. Zero delivery hassle.
+                </p>
+              </div>
+              <a
+                href={buildQuickWhatsAppUrl(
+                  'Hi FitBox Pune! We want to book a group order (3+ friends/hostel) for the 10% off offer. Area: '
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-terracotta px-6 py-4 font-display text-xs font-extrabold uppercase tracking-[0.1em] text-ivory shadow-tactile transition hover:bg-terracotta-dark"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Book Group Order on WhatsApp
+              </a>
+            </div>
+
             {/* Delivery Window, Cutoff & Pune Localities Strip */}
             <div className="mt-8 grid gap-4 rounded-3xl border border-gold/40 bg-ivory-deep/80 p-6 sm:grid-cols-3 sm:p-7">
               <div className="flex items-start gap-3">
@@ -744,9 +792,11 @@ export function App() {
                     Order Cutoff
                   </p>
                   <p className="mt-0.5 font-display text-base font-extrabold text-espresso">
-                    Before 9:00 PM
+                    Before 9:00 PM IST
                   </p>
-                  <p className="text-xs text-espresso/65">For next morning delivery</p>
+                  <p className="min-h-[1rem] text-xs font-semibold text-terracotta">
+                    {cutoff.label}
+                  </p>
                 </div>
               </div>
 
@@ -783,7 +833,7 @@ export function App() {
                 </h2>
               </div>
               <a
-                href={buildQuickWhatsAppUrl('Hi FitBox Pune! Sharing my bowl feedback / checking kitchen prep details.')}
+                href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-terracotta hover:text-espresso"
@@ -982,6 +1032,7 @@ export function App() {
                     <input
                       id="inline-name"
                       type="text"
+                      required
                       value={orderName}
                       onChange={(e) => setOrderName(e.target.value)}
                       placeholder="Enter your name"
@@ -1041,6 +1092,51 @@ export function App() {
                       </select>
                     </div>
                   )}
+                  {/* High-Margin Add-ons & Jain Prep */}
+                  <div className="space-y-2.5 rounded-2xl border border-gold/35 bg-ivory-deep/70 p-4">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+                      <span className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={orderExtraProtein}
+                          onChange={(e) => setOrderExtraProtein(e.target.checked)}
+                          className="h-4 w-4 rounded border-espresso/30 accent-terracotta"
+                        />
+                        <span className="font-medium text-espresso">
+                          Extra Paneer / Boiled Chana
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-display text-xs font-bold text-terracotta">
+                        +₹{isOrderWeekly ? `${EXTRA_PROTEIN_PRICE * 6}/wk` : `${EXTRA_PROTEIN_PRICE}`}
+                      </span>
+                    </label>
+
+                    <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+                      <span className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={orderJainPrep}
+                          onChange={(e) => setOrderJainPrep(e.target.checked)}
+                          className="h-4 w-4 rounded border-espresso/30 accent-terracotta"
+                        />
+                        <span className="font-medium text-espresso">
+                          No Onion / No Garlic (Jain Prep)
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[11px] font-semibold text-espresso/60">
+                        Free
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl bg-ivory-deep px-4 py-2.5 text-sm">
+                    <span className="font-medium text-espresso/75">
+                      Estimated Total
+                    </span>
+                    <span className="font-display text-lg font-extrabold text-terracotta">
+                      ₹{orderComputedTotal}
+                    </span>
+                  </div>
                 </div>
 
                 <button

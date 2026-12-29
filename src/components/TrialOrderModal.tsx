@@ -3,6 +3,7 @@ import { MapPin, MessageCircle, X } from 'lucide-react';
 import {
   buildWhatsAppOrderUrl,
   DELIVERY_WINDOW,
+  EXTRA_PROTEIN_PRICE,
   ORDER_CUTOFF,
   PUNE_LOCALITIES,
   WEEKLY_MENU,
@@ -30,6 +31,8 @@ export function TrialOrderModal({
   const [planType, setPlanType] = useState<
     'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)'
   >(defaultPlan);
+  const [extraProtein, setExtraProtein] = useState(false);
+  const [jainPrep, setJainPrep] = useState(false);
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -54,17 +57,28 @@ export function TrialOrderModal({
   const selectedBowl =
     WEEKLY_MENU.find((b) => b.id === bowlId) ?? WEEKLY_MENU[0];
 
+  const isWeekly = planType === 'Weekly Subscription (Mon–Sat)';
+  const addOnCost = extraProtein
+    ? isWeekly
+      ? EXTRA_PROTEIN_PRICE * 6
+      : EXTRA_PROTEIN_PRICE
+    : 0;
+  const computedTotal =
+    (isWeekly ? WEEKLY_TOTAL_PRICE : selectedBowl.price) + addOnCost;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const url = buildWhatsAppOrderUrl({
       name,
       locality,
       planType,
-      bowlName:
-        planType === 'Weekly Subscription (Mon–Sat)'
-          ? `Full Mon–Sat Weekly Plan (₹${WEEKLY_TOTAL_PRICE})`
-          : `${selectedBowl.day} — ${selectedBowl.name} (₹${selectedBowl.price})`,
+      bowlName: isWeekly
+        ? `Full Mon–Sat Weekly Plan (₹${WEEKLY_TOTAL_PRICE})`
+        : `${selectedBowl.day} — ${selectedBowl.name} (₹${selectedBowl.price})`,
       slot: `Morning Batch (${DELIVERY_WINDOW})`,
+      extraProtein,
+      jainPrep,
+      totalPrice: computedTotal,
       note,
     });
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -168,6 +182,7 @@ export function TrialOrderModal({
               <input
                 id="modal-name"
                 type="text"
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Aarav Kulkarni"
@@ -224,6 +239,43 @@ export function TrialOrderModal({
               </div>
             )}
 
+            {/* High-Margin Add-ons & Jain Prep */}
+            <div className="space-y-2 rounded-2xl border border-gold/35 bg-ivory-deep/70 p-3.5">
+              <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+                <span className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={extraProtein}
+                    onChange={(e) => setExtraProtein(e.target.checked)}
+                    className="h-4 w-4 rounded border-espresso/30 accent-terracotta"
+                  />
+                  <span className="font-medium text-espresso">
+                    Extra Paneer / Boiled Chana
+                  </span>
+                </span>
+                <span className="shrink-0 font-display text-xs font-bold text-terracotta">
+                  +₹{isWeekly ? `${EXTRA_PROTEIN_PRICE * 6}/wk` : `${EXTRA_PROTEIN_PRICE}`}
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+                <span className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={jainPrep}
+                    onChange={(e) => setJainPrep(e.target.checked)}
+                    className="h-4 w-4 rounded border-espresso/30 accent-terracotta"
+                  />
+                  <span className="font-medium text-espresso">
+                    No Onion / No Garlic (Jain Prep)
+                  </span>
+                </span>
+                <span className="shrink-0 text-[11px] font-semibold text-espresso/60">
+                  Free
+                </span>
+              </label>
+            </div>
+
             <div>
               <label
                 htmlFor="modal-note"
@@ -242,9 +294,14 @@ export function TrialOrderModal({
             </div>
           </div>
 
-          <p className="rounded-xl bg-ivory-deep px-3.5 py-2 text-xs text-espresso/75">
-            Morning batch: <strong>{DELIVERY_WINDOW}</strong> · UPI / GPay payment after WhatsApp confirmation.
-          </p>
+          <div className="flex items-center justify-between rounded-xl bg-ivory-deep px-4 py-2.5 text-xs text-espresso/80">
+            <span>
+              Morning batch: <strong>{DELIVERY_WINDOW}</strong> · UPI / GPay
+            </span>
+            <span className="font-display text-sm font-extrabold text-espresso">
+              Total: ₹{computedTotal}
+            </span>
+          </div>
 
           <button
             type="submit"

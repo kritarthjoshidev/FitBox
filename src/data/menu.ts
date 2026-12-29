@@ -28,10 +28,31 @@ export interface BowlItem {
 
 export const DELIVERY_WINDOW = '7:30 AM – 9:30 AM';
 export const ORDER_CUTOFF = "Order before 9:00 PM for next morning's fresh batch.";
+export const EXTRA_PROTEIN_PRICE = 25;
 /** Replace with your real 14-digit FSSAI registration number before final launch */
 export const FSSAI_NUMBER = '00000000000000';
 /** Replace with your real Instagram profile URL before final launch */
 export const INSTAGRAM_URL = 'https://instagram.com/fitboxpune';
+
+export function getTodayBowlInfo(): {
+  index: number;
+  isSunday: boolean;
+  badgeText: string;
+} {
+  const day = new Date().getDay(); // 0 = Sun, 1 = Mon .. 6 = Sat
+  if (day === 0) {
+    return {
+      index: 0,
+      isSunday: true,
+      badgeText: 'Pre-order for Tomorrow',
+    };
+  }
+  return {
+    index: day - 1,
+    isSunday: false,
+    badgeText: "Today's Bowl",
+  };
+}
 
 export const WEEKLY_MENU: BowlItem[] = [
   {
@@ -373,6 +394,9 @@ export function buildWhatsAppOrderUrl(params: {
   bowlName: string;
   slot: string;
   planType?: 'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)';
+  extraProtein?: boolean;
+  jainPrep?: boolean;
+  totalPrice?: number;
   note?: string;
 }): string {
   const plan = params.planType || 'Single Trial Bowl';
@@ -385,6 +409,15 @@ export function buildWhatsAppOrderUrl(params: {
     `Locality: ${params.locality}, Pune`,
     `Delivery Slot: ${params.slot}`,
   ];
+  if (params.extraProtein) {
+    lines.push(`Add-on: Extra Protein (+₹${EXTRA_PROTEIN_PRICE}/bowl)`);
+  }
+  if (params.jainPrep) {
+    lines.push('Prep Preference: Jain (No Onion / No Garlic)');
+  }
+  if (typeof params.totalPrice === 'number') {
+    lines.push(`Estimated Total: ₹${params.totalPrice}`);
+  }
   if (params.note && params.note.trim()) {
     lines.push(`Note: ${params.note.trim()}`);
   }
