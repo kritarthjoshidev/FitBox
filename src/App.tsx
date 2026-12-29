@@ -7,22 +7,35 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Clock,
+  Flame,
+  Instagram,
   MapPin,
   MessageCircle,
+  ShieldCheck,
   Sparkles,
+  Truck,
 } from 'lucide-react';
 import {
   BOWL_LAYERS,
   BRAND_USPS,
+  buildQuickWhatsAppUrl,
   buildWhatsAppOrderUrl,
+  DELIVERY_WINDOW,
+  FSSAI_NUMBER,
+  ORDER_CUTOFF,
   PUNE_LOCALITIES,
+  TRUST_GALLERY,
   WEEKLY_MENU,
+  WEEKLY_TOTAL_PRICE,
   type PuneLocality,
 } from './data/menu';
 import { FitBoxLogo } from './components/FitBoxLogo';
 import { Navbar } from './components/Navbar';
 import { Preloader } from './components/Preloader';
 import { TrialOrderModal } from './components/TrialOrderModal';
+import { FaqSection } from './components/FaqSection';
+import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { CanvasErrorBoundary } from './components/CanvasErrorBoundary';
 import { FitBoxScene, type SceneScrollState } from './scene/FitBoxScene';
 
@@ -33,11 +46,16 @@ export function App() {
   const [activeLayerIndex, setActiveLayerIndex] = useState(0);
   const [activeSection, setActiveSection] = useState('hero');
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalPlan, setModalPlan] = useState<
+    'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)'
+  >('Single Trial Bowl');
 
   // Inline Order / Packing section form state
   const [orderName, setOrderName] = useState('');
   const [orderLocality, setOrderLocality] = useState<PuneLocality>(PUNE_LOCALITIES[0]);
-  const [orderSlot, setOrderSlot] = useState('Morning (7:30 – 9:30 AM)');
+  const [orderPlan, setOrderPlan] = useState<
+    'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)'
+  >('Weekly Subscription (Mon–Sat)');
   const [packedConfirm, setPackedConfirm] = useState(false);
 
   const scrollStateRef = useRef<SceneScrollState>({
@@ -50,7 +68,15 @@ export function App() {
   const activeBowl = WEEKLY_MENU[selectedBowlIndex];
   const activeLayer = BOWL_LAYERS[activeLayerIndex];
 
-  // Lenis smooth scrolling + GSAP ScrollTrigger synchronization
+  const openBooking = (
+    plan: 'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)',
+    bowlIdx?: number
+  ) => {
+    if (typeof bowlIdx === 'number') setSelectedBowlIndex(bowlIdx);
+    setModalPlan(plan);
+    setModalOpen(true);
+  };
+
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.15,
@@ -64,7 +90,6 @@ export function App() {
     gsap.ticker.lagSmoothing(0);
 
     const ctx = gsap.context(() => {
-      // Global scroll progress driving the 3D bowl stage
       ScrollTrigger.create({
         trigger: document.body,
         start: 'top top',
@@ -75,7 +100,6 @@ export function App() {
         },
       });
 
-      // Layer-by-layer exploded 8-layer bowl trigger
       ScrollTrigger.create({
         trigger: '#layers',
         start: 'top 75%',
@@ -95,7 +119,27 @@ export function App() {
         },
       });
 
-      // Packing finale: glide the snap lid shut as the user reaches Order on WhatsApp
+      // Keep 3D bowl cleanly hidden across Menu / Plans / Trust / Promise / FAQ
+      ScrollTrigger.create({
+        trigger: '#menu',
+        endTrigger: '#faq',
+        start: 'top 80%',
+        end: 'bottom 35%',
+        onEnter: () => {
+          scrollStateRef.current.visibility = 0;
+        },
+        onLeave: () => {
+          scrollStateRef.current.visibility = 1;
+        },
+        onEnterBack: () => {
+          scrollStateRef.current.visibility = 0;
+        },
+        onLeaveBack: () => {
+          scrollStateRef.current.visibility = 1;
+        },
+      });
+
+      // Packing finale: glide snap lid shut when reaching Order on WhatsApp
       ScrollTrigger.create({
         trigger: '#order',
         start: 'top 70%',
@@ -112,35 +156,7 @@ export function App() {
         },
       });
 
-      // Smoothly hide 3D bowl during Menu & Promise cards so photos & copy stay spotless
-      ScrollTrigger.create({
-        trigger: '#menu',
-        start: 'top 80%',
-        end: 'bottom 25%',
-        onEnter: () => {
-          scrollStateRef.current.visibility = 0;
-        },
-        onLeaveBack: () => {
-          scrollStateRef.current.visibility = 1;
-        },
-      });
-      ScrollTrigger.create({
-        trigger: '#promise',
-        start: 'top 85%',
-        end: 'bottom 35%',
-        onEnter: () => {
-          scrollStateRef.current.visibility = 0;
-        },
-        onLeave: () => {
-          scrollStateRef.current.visibility = 1;
-        },
-        onEnterBack: () => {
-          scrollStateRef.current.visibility = 0;
-        },
-      });
-
-      // Active navigation section highlights
-      ['hero', 'layers', 'menu', 'promise', 'order'].forEach((id) => {
+      ['hero', 'layers', 'menu', 'plans', 'promise', 'faq', 'order'].forEach((id) => {
         ScrollTrigger.create({
           trigger: `#${id}`,
           start: 'top 50%',
@@ -152,13 +168,13 @@ export function App() {
 
       gsap.utils.toArray<HTMLElement>('.reveal-card').forEach((card) => {
         gsap.from(card, {
-          y: 36,
+          y: 34,
           opacity: 0,
-          duration: 0.75,
+          duration: 0.72,
           ease: 'power3.out',
           scrollTrigger: {
             trigger: card,
-            start: 'top 86%',
+            start: 'top 88%',
             once: true,
           },
         });
@@ -188,8 +204,12 @@ export function App() {
     const url = buildWhatsAppOrderUrl({
       name: orderName,
       locality: orderLocality,
-      bowlName: `${activeBowl.day} — ${activeBowl.name}`,
-      slot: orderSlot,
+      planType: orderPlan,
+      bowlName:
+        orderPlan === 'Weekly Subscription (Mon–Sat)'
+          ? `Full Mon–Sat Weekly Plan (₹${WEEKLY_TOTAL_PRICE})`
+          : `${activeBowl.day} — ${activeBowl.name} (₹${activeBowl.price})`,
+      slot: `Morning Batch (${DELIVERY_WINDOW})`,
     });
     window.open(url, '_blank', 'noopener,noreferrer');
     window.setTimeout(() => setPackedConfirm(false), 3500);
@@ -201,10 +221,10 @@ export function App() {
 
       <Navbar
         activeSection={activeSection}
-        onBookTrial={() => setModalOpen(true)}
+        onBookTrial={() => openBooking('Single Trial Bowl')}
       />
 
-      {/* Persistent 1st-draft 3D Bowl Canvas upgraded with photo-exact 8-layer craft */}
+      {/* Persistent 3D 8-layer FitBox Bowl Canvas */}
       <CanvasErrorBoundary>
         <FitBoxScene
           palette={activeBowl.palette}
@@ -214,13 +234,12 @@ export function App() {
 
       <main className="relative">
         {/* ---------------------------------------------------------------- */}
-        {/* SECTION 1 — HERO SHOWCASE (Full-bleed Terracotta Studio Room)     */}
+        {/* SECTION 1 — HERO SHOWCASE + Direct Above-the-Fold WhatsApp CTA    */}
         {/* ---------------------------------------------------------------- */}
         <section
           id="hero"
           className="studio-hero-bg relative flex min-h-screen flex-col justify-between overflow-hidden px-5 pb-10 pt-24 text-ivory sm:px-8 lg:px-14"
         >
-          {/* Giant Background Editorial Display Word (behind z-10 3D bowl) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-[16%] z-0 flex select-none justify-center overflow-hidden sm:top-[12%]"
@@ -233,7 +252,7 @@ export function App() {
             </span>
           </div>
 
-          <div className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between pt-2">
+          <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 pt-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-gold/50 bg-espresso/20 px-4 py-1.5 backdrop-blur-sm">
               <span className="h-2 w-2 rounded-full bg-gold" />
               <span className="font-display text-[11px] font-bold uppercase tracking-[0.2em] text-ivory">
@@ -241,58 +260,72 @@ export function App() {
               </span>
             </div>
 
-            <div className="hidden items-center gap-3 text-xs font-medium text-ivory/85 sm:flex">
-              <span>100% Pure Veg</span>
-              <span className="text-gold">•</span>
-              <span>Protein Rich</span>
-              <span className="text-gold">•</span>
-              <span>Zero Maida</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-ivory/25 bg-espresso/25 px-3.5 py-1.5 text-[11px] font-medium text-ivory/95 backdrop-blur-sm">
+              <Truck className="h-3.5 w-3.5 text-gold" />
+              <span>Free Delivery on Weekly Plans</span>
             </div>
           </div>
 
-          <div className="relative z-20 mx-auto mt-auto grid w-full max-w-7xl gap-8 pt-[38vh] md:grid-cols-12 md:items-end md:pt-0">
+          <div className="relative z-20 mx-auto mt-auto grid w-full max-w-7xl gap-8 pt-[34vh] md:grid-cols-12 md:items-end md:pt-0">
             <div className="md:col-span-6 lg:col-span-5">
-              <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-gold-soft">
-                {activeBowl.day} Signature Bowl
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-gold-soft">
+                  {activeBowl.day} Signature Bowl
+                </p>
+                <span className="rounded-full bg-ivory px-3 py-0.5 font-display text-sm font-extrabold text-terracotta shadow-sm">
+                  ₹{activeBowl.price}
+                </span>
+              </div>
+
               <h1 className="mt-2 font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.03em] text-ivory sm:text-5xl lg:text-6xl">
                 {activeBowl.name}
               </h1>
-              <p className="mt-4 max-w-md text-base leading-relaxed text-ivory/90">
+              <p className="mt-3 max-w-md text-base leading-relaxed text-ivory/90">
                 {activeBowl.description}
               </p>
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                {activeBowl.highlights.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-ivory/25 bg-espresso/20 px-3.5 py-1.5 text-xs font-medium text-ivory backdrop-blur-sm"
-                  >
-                    {tag}
-                  </span>
-                ))}
+              {/* Approx Macros Pill Strip */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-espresso/30 px-3.5 py-1.5 text-xs font-bold text-gold-soft backdrop-blur-sm">
+                  <Flame className="h-3.5 w-3.5" />
+                  ~{activeBowl.proteinGrams}g Protein
+                </span>
+                <span className="rounded-full border border-ivory/25 bg-espresso/20 px-3.5 py-1.5 text-xs font-medium text-ivory backdrop-blur-sm">
+                  ~{activeBowl.calories} kcal
+                </span>
+                <span className="rounded-full border border-ivory/25 bg-espresso/20 px-3.5 py-1.5 text-xs font-medium text-ivory backdrop-blur-sm">
+                  100% Pure Veg
+                </span>
               </div>
-            </div>
 
-            <div className="flex flex-col items-start gap-5 md:col-span-6 md:items-end lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(true)}
-                  className="inline-flex items-center gap-2.5 rounded-2xl bg-ivory px-7 py-4 font-display text-sm font-extrabold uppercase tracking-[0.08em] text-espresso shadow-tactile transition hover:-translate-y-0.5 hover:bg-gold-soft"
+              {/* Above-the-fold Direct WhatsApp CTA */}
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <a
+                  href={buildQuickWhatsAppUrl(
+                    `Hi FitBox Pune! I want to book the ${activeBowl.day} ${activeBowl.name} (₹${activeBowl.price}) or start the weekly plan.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 rounded-2xl bg-ivory px-6 py-4 font-display text-sm font-extrabold uppercase tracking-[0.08em] text-espresso shadow-tactile transition hover:-translate-y-0.5 hover:bg-gold-soft"
                 >
                   <MessageCircle className="h-4 w-4 text-terracotta" />
-                  Book Your Trial Bowl
-                </button>
-                <a
-                  href="#menu"
+                  Order on WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={() => openBooking('Single Trial Bowl')}
                   className="inline-flex items-center gap-2 rounded-2xl border border-ivory/35 bg-espresso/25 px-5 py-4 font-display text-xs font-bold uppercase tracking-[0.12em] text-ivory backdrop-blur-sm transition hover:bg-espresso/45"
                 >
-                  Weekly Menu
+                  Book Trial Bowl
                   <ArrowUpRight className="h-4 w-4 text-gold" />
-                </a>
+                </button>
               </div>
+              <p className="mt-3 text-xs text-ivory/80">
+                {DELIVERY_WINDOW} Morning Batch · {ORDER_CUTOFF}
+              </p>
+            </div>
 
+            <div className="flex flex-col items-start gap-4 md:col-span-6 md:items-end lg:col-span-7">
               <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-ivory/20 bg-espresso/25 p-1.5 backdrop-blur-sm">
                 <button
                   type="button"
@@ -340,7 +373,6 @@ export function App() {
           className="studio-ivory-bg warm-grain relative min-h-[160vh] px-5 py-24 sm:px-8 lg:px-14"
         >
           <div className="sticky top-20 mx-auto flex min-h-[78vh] max-w-7xl flex-col justify-between">
-            {/* Giant Background Layer Index (behind exploded 3D bowl) */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-2 z-0 flex select-none justify-center overflow-hidden"
@@ -367,10 +399,8 @@ export function App() {
                 </div>
               </div>
 
-              {/* Center space showcases the exploded 8-layer 3D bowl */}
               <div className="hidden h-[46vh] md:col-span-4 md:block" />
 
-              {/* Right Active Layer Stack List */}
               <div className="md:col-span-4">
                 <div className="rounded-3xl border border-gold/35 bg-ivory/92 p-2.5 shadow-card backdrop-blur-sm">
                   {BOWL_LAYERS.map((layer, index) => {
@@ -427,7 +457,7 @@ export function App() {
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        {/* SECTION 3 — WEEKLY MENU (Monday – Saturday, Photoreal Photos)     */}
+        {/* SECTION 3 — WEEKLY MENU (Mon–Sat + Prices + Approx Macros)        */}
         {/* ---------------------------------------------------------------- */}
         <section
           id="menu"
@@ -437,14 +467,14 @@ export function App() {
             <div className="flex flex-col justify-between gap-6 border-b border-espresso/10 pb-8 md:flex-row md:items-end">
               <div>
                 <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-terracotta">
-                  Monday to Saturday
+                  Monday to Saturday · ₹89 – ₹129
                 </p>
                 <h2 className="mt-2 font-display text-4xl font-extrabold tracking-[-0.03em] text-espresso sm:text-5xl">
-                  The Weekly Menu
+                  Weekly Healthy Menu
                 </h2>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-espresso/70 sm:text-base">
-                Six thoughtfully balanced bowls rotated across the week. Tap any day to preview it in 3D and book your trial bowl on WhatsApp.
+                Fresh morning batch delivery across Pune. Macros shown below are approximate home-kitchen estimates per bowl.
               </p>
             </div>
 
@@ -476,6 +506,9 @@ export function App() {
                       >
                         {bowl.day}
                       </span>
+                      <span className="absolute bottom-3 right-3 rounded-2xl border border-gold/50 bg-ivory/95 px-3.5 py-1.5 font-display text-xl font-extrabold text-terracotta shadow-sm backdrop-blur-sm">
+                        ₹{bowl.price}
+                      </span>
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between p-6">
@@ -483,19 +516,19 @@ export function App() {
                         <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-espresso">
                           {bowl.name}
                         </h3>
-                        <p className="mt-3 text-sm leading-relaxed text-espresso/75">
+                        <p className="mt-2 text-sm leading-relaxed text-espresso/75">
                           {bowl.description}
                         </p>
 
-                        <div className="mt-4 flex flex-wrap gap-1.5">
-                          {bowl.highlights.map((item) => (
-                            <span
-                              key={item}
-                              className="rounded-full border border-gold/40 bg-ivory-deep px-3 py-1 text-[11px] font-medium text-espresso/80"
-                            >
-                              {item}
-                            </span>
-                          ))}
+                        {/* Approx Macros Row */}
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-terracotta/10 px-3 py-1 font-display text-xs font-bold text-terracotta">
+                            <Flame className="h-3 w-3" />
+                            ~{bowl.proteinGrams}g Protein
+                          </span>
+                          <span className="rounded-full bg-ivory-deep px-3 py-1 text-xs font-semibold text-espresso/80">
+                            ~{bowl.calories} kcal
+                          </span>
                         </div>
                       </div>
 
@@ -508,17 +541,14 @@ export function App() {
                           }}
                           className="font-display text-xs font-bold uppercase tracking-[0.12em] text-espresso/75 transition hover:text-terracotta"
                         >
-                          {isSelected ? 'Showing in 3D' : 'Preview in 3D'}
+                          {isSelected ? 'Showing in 3D' : 'Preview 3D'}
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedBowlIndex(index);
-                            setModalOpen(true);
-                          }}
+                          onClick={() => openBooking('Single Trial Bowl', index)}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-espresso px-3.5 py-2 font-display text-[11px] font-bold uppercase tracking-[0.1em] text-ivory transition hover:bg-terracotta"
                         >
-                          Book Bowl
+                          Order · ₹{bowl.price}
                           <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
                         </button>
                       </div>
@@ -531,7 +561,231 @@ export function App() {
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        {/* SECTION 4 — BRAND PROMISE / USPs (Deep Espresso Contrast Band)    */}
+        {/* SECTION 4 — WEEKLY PLAN vs SINGLE BOWL + DELIVERY WINDOW          */}
+        {/* ---------------------------------------------------------------- */}
+        <section
+          id="plans"
+          className="relative bg-ivory px-5 py-24 sm:px-8 lg:px-14"
+        >
+          <div className="relative z-20 mx-auto max-w-6xl">
+            <div className="text-center">
+              <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-terracotta">
+                Simple, Honest Pricing
+              </p>
+              <h2 className="mt-2 font-display text-4xl font-extrabold tracking-[-0.03em] text-espresso sm:text-5xl">
+                Weekly Plan vs. Single Bowl
+              </h2>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-espresso/70 sm:text-base">
+                Start with a single trial bowl or switch to the Mon–Sat morning subscription and save delivery fees every single day.
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
+              {/* Weekly Subscription Card */}
+              <div className="reveal-card relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-terracotta bg-espresso p-7 text-ivory shadow-card sm:p-9">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-terracotta px-3.5 py-1 font-display text-[10px] font-bold uppercase tracking-[0.16em] text-ivory">
+                      Most Popular · Best Value
+                    </span>
+                    <span className="font-display text-xs font-bold uppercase tracking-[0.14em] text-gold">
+                      Free Delivery
+                    </span>
+                  </div>
+                  <h3 className="mt-5 font-display text-3xl font-extrabold">
+                    Weekly Subscription
+                  </h3>
+                  <p className="mt-2 text-sm text-ivory/75">
+                    Mon–Sat Morning Batch (all 6 different bowls rotated daily)
+                  </p>
+
+                  <div className="mt-6 flex items-baseline gap-2">
+                    <span className="font-display text-5xl font-extrabold text-ivory">
+                      ₹{WEEKLY_TOTAL_PRICE}
+                    </span>
+                    <span className="text-sm text-ivory/65">/ 6 bowls (week)</span>
+                  </div>
+
+                  <ul className="mt-6 space-y-3 text-sm text-ivory/90">
+                    {[
+                      'FREE delivery across covered Pune localities',
+                      'Dedicated morning batch: 7:30 AM – 9:30 AM',
+                      'Easy skip / pause via WhatsApp before 9 PM',
+                      'Dressings packed separately for max crunch',
+                    ].map((line) => (
+                      <li key={line} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openBooking('Weekly Subscription (Mon–Sat)')}
+                  className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta px-6 py-4 font-display text-sm font-extrabold uppercase tracking-[0.1em] text-ivory shadow-tactile transition hover:bg-terracotta-dark"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Start Weekly Plan on WhatsApp
+                </button>
+              </div>
+
+              {/* Single Trial Bowl Card */}
+              <div className="reveal-card flex flex-col justify-between rounded-3xl border border-gold/40 bg-ivory-deep p-7 text-espresso shadow-ticket sm:p-9">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full border border-espresso/15 bg-white px-3.5 py-1 font-display text-[10px] font-bold uppercase tracking-[0.16em] text-espresso">
+                      Try First
+                    </span>
+                    <span className="font-display text-xs font-bold uppercase tracking-[0.12em] text-terracotta">
+                      Delivery Extra
+                    </span>
+                  </div>
+                  <h3 className="mt-5 font-display text-3xl font-extrabold">
+                    Single Trial Bowl
+                  </h3>
+                  <p className="mt-2 text-sm text-espresso/70">
+                    Pick any day&apos;s bowl to taste FitBox before subscribing
+                  </p>
+
+                  <div className="mt-6 flex items-baseline gap-2">
+                    <span className="font-display text-5xl font-extrabold text-espresso">
+                      ₹89 – ₹129
+                    </span>
+                    <span className="text-sm text-espresso/60">/ bowl</span>
+                  </div>
+
+                  <ul className="mt-6 space-y-3 text-sm text-espresso/85">
+                    {[
+                      'Single bowl delivery fee charged extra as per area',
+                      'Freshly prepared same morning (zero preservatives)',
+                      'No lock-in — pay easily via UPI / GPay',
+                      'Bulk office / gym team orders available on request',
+                    ].map((line) => (
+                      <li key={line} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openBooking('Single Trial Bowl')}
+                  className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-espresso px-6 py-4 font-display text-sm font-extrabold uppercase tracking-[0.1em] text-ivory transition hover:bg-terracotta"
+                >
+                  <MessageCircle className="h-4 w-4 text-gold" />
+                  Book Single Trial Bowl
+                </button>
+              </div>
+            </div>
+
+            {/* Delivery Window, Cutoff & Pune Localities Strip */}
+            <div className="mt-8 grid gap-4 rounded-3xl border border-gold/40 bg-ivory-deep/80 p-6 sm:grid-cols-3 sm:p-7">
+              <div className="flex items-start gap-3">
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-terracotta" />
+                <div>
+                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-espresso/65">
+                    Delivery Window
+                  </p>
+                  <p className="mt-0.5 font-display text-base font-extrabold text-espresso">
+                    {DELIVERY_WINDOW}
+                  </p>
+                  <p className="text-xs text-espresso/65">Mon–Sat Morning Batch</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-terracotta" />
+                <div>
+                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-espresso/65">
+                    Order Cutoff
+                  </p>
+                  <p className="mt-0.5 font-display text-base font-extrabold text-espresso">
+                    Before 9:00 PM
+                  </p>
+                  <p className="text-xs text-espresso/65">For next morning delivery</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-terracotta" />
+                <div>
+                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-espresso/65">
+                    Pune Areas Covered
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold leading-relaxed text-espresso">
+                    {PUNE_LOCALITIES.join(' · ')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* SECTION 5 — TRUST, HYGIENE & PACKAGING PROOF                      */}
+        {/* ---------------------------------------------------------------- */}
+        <section
+          id="trust"
+          className="relative bg-ivory-deep px-5 py-20 sm:px-8 lg:px-14"
+        >
+          <div className="relative z-20 mx-auto max-w-7xl">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-terracotta">
+                  Kitchen & Hygiene Proof
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] text-espresso sm:text-4xl">
+                  Fresh bowls. Clean kraft packaging.
+                </h2>
+              </div>
+              <a
+                href={buildQuickWhatsAppUrl('Hi FitBox Pune! Sharing my bowl feedback / checking kitchen prep details.')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-terracotta hover:text-espresso"
+              >
+                <Instagram className="h-4 w-4" />
+                Tag us with your FitBox
+              </a>
+            </div>
+
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {TRUST_GALLERY.map((card) => (
+                <div
+                  key={card.title}
+                  className="reveal-card overflow-hidden rounded-3xl border border-gold/35 bg-ivory shadow-ticket"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img
+                      src={card.image}
+                      alt={card.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute left-3.5 top-3.5 rounded-full bg-espresso/90 px-3 py-1 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-gold-soft">
+                      {card.badge}
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <h3 className="font-display text-lg font-extrabold text-espresso">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-espresso/70">
+                      {card.subtitle}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* SECTION 6 — BRAND PROMISE / USPs (Deep Espresso Contrast Band)    */}
         {/* ---------------------------------------------------------------- */}
         <section
           id="promise"
@@ -583,7 +837,12 @@ export function App() {
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        {/* SECTION 5 — ORDER ON WHATSAPP & LOCALITY PACKING FINALE           */}
+        {/* SECTION 7 — FAQ ACCORDION                                         */}
+        {/* ---------------------------------------------------------------- */}
+        <FaqSection />
+
+        {/* ---------------------------------------------------------------- */}
+        {/* SECTION 8 — ORDER ON WHATSAPP & LOCALITY PACKING FINALE           */}
         {/* ---------------------------------------------------------------- */}
         <section
           id="order"
@@ -593,13 +852,13 @@ export function App() {
             <div className="flex flex-col justify-between gap-6 lg:col-span-5">
               <div>
                 <p className="font-display text-xs font-bold uppercase tracking-[0.22em] text-gold-soft">
-                  Delivering Fresh Across Pune
+                  {DELIVERY_WINDOW} · {ORDER_CUTOFF}
                 </p>
                 <h2 className="mt-3 font-display text-4xl font-extrabold leading-[1.0] tracking-[-0.03em] text-ivory sm:text-5xl">
                   Ready for your first FitBox?
                 </h2>
                 <p className="mt-4 max-w-md text-base leading-relaxed text-ivory/90">
-                  Choose your locality and preferred bowl. Your fresh-seal lid drops, and your WhatsApp request is ready in one tap.
+                  Choose weekly subscription (free delivery) or a single trial bowl — WhatsApp confirmation opens in one tap.
                 </p>
               </div>
 
@@ -626,11 +885,53 @@ export function App() {
                 <div className="flex items-center justify-between border-b border-dashed border-espresso/20 pb-5">
                   <FitBoxLogo variant="dark" size="sm" />
                   <span className="rounded-full bg-ivory-deep px-3 py-1 font-display text-[10px] font-bold uppercase tracking-[0.16em] text-terracotta">
-                    Trial Slip
+                    Order Slip
                   </span>
                 </div>
 
                 <div className="mt-6 space-y-5">
+                  {/* Plan toggle */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setOrderPlan('Weekly Subscription (Mon–Sat)')}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        orderPlan === 'Weekly Subscription (Mon–Sat)'
+                          ? 'border-terracotta bg-terracotta text-ivory'
+                          : 'border-espresso/15 bg-white text-espresso hover:border-gold'
+                      }`}
+                    >
+                      <span
+                        className={`block font-display text-[10px] font-bold uppercase tracking-wider ${
+                          orderPlan === 'Weekly Subscription (Mon–Sat)'
+                            ? 'text-gold-soft'
+                            : 'text-terracotta'
+                        }`}
+                      >
+                        Free Delivery
+                      </span>
+                      <span className="block font-display text-sm font-extrabold">
+                        Weekly Plan · ₹{WEEKLY_TOTAL_PRICE}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOrderPlan('Single Trial Bowl')}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        orderPlan === 'Single Trial Bowl'
+                          ? 'border-terracotta bg-terracotta text-ivory'
+                          : 'border-espresso/15 bg-white text-espresso hover:border-gold'
+                      }`}
+                    >
+                      <span className="block font-display text-[10px] font-bold uppercase tracking-wider opacity-75">
+                        Delivery Extra
+                      </span>
+                      <span className="block font-display text-sm font-extrabold">
+                        Single Bowl · ₹{activeBowl.price}
+                      </span>
+                    </button>
+                  </div>
+
                   <div>
                     <label
                       htmlFor="inline-name"
@@ -673,7 +974,7 @@ export function App() {
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  {orderPlan === 'Single Trial Bowl' && (
                     <div>
                       <label
                         htmlFor="inline-bowl"
@@ -694,34 +995,12 @@ export function App() {
                       >
                         {WEEKLY_MENU.map((bowl) => (
                           <option key={bowl.id} value={bowl.id}>
-                            {bowl.day} — {bowl.name}
+                            {bowl.day} — {bowl.name} (₹{bowl.price} · ~{bowl.proteinGrams}g P)
                           </option>
                         ))}
                       </select>
                     </div>
-
-                    <div>
-                      <label
-                        htmlFor="inline-slot"
-                        className="mb-1.5 block font-display text-xs font-bold uppercase tracking-[0.12em] text-espresso/80"
-                      >
-                        Delivery Slot
-                      </label>
-                      <select
-                        id="inline-slot"
-                        value={orderSlot}
-                        onChange={(e) => setOrderSlot(e.target.value)}
-                        className="w-full rounded-xl border border-espresso/15 bg-white px-3.5 py-3 text-sm text-espresso focus:border-terracotta focus:outline-none focus:ring-2 focus:ring-terracotta/20"
-                      >
-                        <option value="Morning (7:30 – 9:30 AM)">
-                          Morning (7:30 – 9:30 AM)
-                        </option>
-                        <option value="Lunch (12:00 – 2:00 PM)">
-                          Lunch (12:00 – 2:00 PM)
-                        </option>
-                      </select>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 <button
@@ -740,6 +1019,9 @@ export function App() {
                     </>
                   )}
                 </button>
+                <p className="mt-3 text-center text-xs text-espresso/60">
+                  Pay easily via UPI / GPay after confirmation · Morning Batch {DELIVERY_WINDOW}
+                </p>
               </form>
             </div>
           </div>
@@ -747,15 +1029,19 @@ export function App() {
       </main>
 
       {/* ------------------------------------------------------------------ */}
-      {/* FOOTER — Monumental FitBox Wordmark                                 */}
+      {/* FOOTER — Monumental FitBox Wordmark + FSSAI Compliance Line         */}
       {/* ------------------------------------------------------------------ */}
-      <footer className="relative z-20 overflow-hidden border-t border-gold/30 bg-ivory px-5 pb-10 pt-16 sm:px-8 lg:px-14">
+      <footer className="relative z-20 overflow-hidden border-t border-gold/30 bg-ivory px-5 pb-24 pt-16 sm:px-8 sm:pb-12 lg:px-14">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
             <div>
               <FitBoxLogo variant="dark" size="md" showTagline />
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-espresso/70">
                 100% pure veg, protein-rich meal bowls prepared fresh every morning in Pune with zero maida and homemade house dressings.
+              </p>
+              <p className="mt-3 inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-ivory-deep px-3 py-1.5 font-mono text-[11px] font-semibold text-espresso/80">
+                <ShieldCheck className="h-3.5 w-3.5 text-terracotta" />
+                FSSAI Reg. No.: {FSSAI_NUMBER}
               </p>
             </div>
 
@@ -766,23 +1052,23 @@ export function App() {
                 </p>
                 <ul className="mt-3 space-y-2 text-espresso/75">
                   <li>
-                    <a href="#hero" className="hover:text-terracotta">
-                      Signature Bowls
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#layers" className="hover:text-terracotta">
-                      Eight Layers
-                    </a>
-                  </li>
-                  <li>
                     <a href="#menu" className="hover:text-terracotta">
                       Weekly Menu
                     </a>
                   </li>
                   <li>
-                    <a href="#order" className="hover:text-terracotta">
-                      Book Trial Bowl
+                    <a href="#plans" className="hover:text-terracotta">
+                      Plans & Delivery
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#trust" className="hover:text-terracotta">
+                      Hygiene & Packaging
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#faq" className="hover:text-terracotta">
+                      FAQ
                     </a>
                   </li>
                 </ul>
@@ -814,20 +1100,23 @@ export function App() {
             <p>© {new Date().getFullYear()} FitBox Pune — Pune Ka Healthy Scene.</p>
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={() => openBooking('Weekly Subscription (Mon–Sat)')}
               className="inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-[0.12em] text-terracotta transition hover:text-espresso"
             >
-              Book Your Trial Bowl
+              Start Weekly Plan (Free Delivery)
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       </footer>
 
+      <FloatingWhatsApp />
+
       <TrialOrderModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         defaultBowlId={activeBowl.id}
+        defaultPlan={modalPlan}
       />
     </div>
   );

@@ -16,6 +16,9 @@ export interface BowlItem {
   shortDay: string;
   name: string;
   heroWord: string;
+  price: number;
+  proteinGrams: number;
+  calories: number;
   description: string;
   highlights: string[];
   layerCaption: string;
@@ -23,7 +26,10 @@ export interface BowlItem {
   palette: BowlPalette;
 }
 
-export const INGREDIENTS_FLATLAY_IMAGE = '/bowls/ingredients-flatlay.jpg';
+export const DELIVERY_WINDOW = '7:30 AM – 9:30 AM';
+export const ORDER_CUTOFF = 'Order before 9:00 PM for next morning';
+/** Replace with your real 14-digit FSSAI registration number before final launch */
+export const FSSAI_NUMBER = '00000000000000';
 
 export const WEEKLY_MENU: BowlItem[] = [
   {
@@ -32,6 +38,9 @@ export const WEEKLY_MENU: BowlItem[] = [
     shortDay: 'Mon',
     name: 'Chana Paneer Bowl',
     heroWord: 'CHANA',
+    price: 99,
+    proteinGrams: 21,
+    calories: 390,
     description:
       'Boiled chana, paneer cubes, fresh garden veggies & tangy dressing.',
     highlights: ['Boiled chana', 'Seared paneer', 'Tangy dressing'],
@@ -55,6 +64,9 @@ export const WEEKLY_MENU: BowlItem[] = [
     shortDay: 'Tue',
     name: 'Paneer Power Bowl',
     heroWord: 'POWER',
+    price: 129,
+    proteinGrams: 24,
+    calories: 420,
     description:
       'Spiced paneer, sprouts, sweet corn & nutrient-rich greens.',
     highlights: ['Spiced paneer', 'Fresh sprouts', 'Sweet corn'],
@@ -78,6 +90,9 @@ export const WEEKLY_MENU: BowlItem[] = [
     shortDay: 'Wed',
     name: 'Fresh Fruit Bowl',
     heroWord: 'FRESH',
+    price: 99,
+    proteinGrams: 6,
+    calories: 260,
     description:
       'Freshly cut seasonal fruits, berries & mixed seeds.',
     highlights: ['Seasonal fruits', 'Mixed berries', 'Toasted seeds'],
@@ -101,6 +116,9 @@ export const WEEKLY_MENU: BowlItem[] = [
     shortDay: 'Thu',
     name: 'Quinoa Veggie Bowl',
     heroWord: 'QUINOA',
+    price: 129,
+    proteinGrams: 16,
+    calories: 370,
     description:
       'Protein-rich quinoa, chickpeas, roasted veggies & herbs.',
     highlights: ['Fluffy quinoa', 'Roasted veggies', 'House herbs'],
@@ -124,6 +142,9 @@ export const WEEKLY_MENU: BowlItem[] = [
     shortDay: 'Fri',
     name: 'Chocolate Oats Bowl',
     heroWord: 'COCOA',
+    price: 89,
+    proteinGrams: 12,
+    calories: 340,
     description:
       'Cocoa-infused rolled oats, fresh banana & seeds.',
     highlights: ['Cocoa oats', 'Fresh banana', 'Toasted almonds'],
@@ -147,6 +168,9 @@ export const WEEKLY_MENU: BowlItem[] = [
     shortDay: 'Sat',
     name: 'Chia Pudding Bowl',
     heroWord: 'CHIA',
+    price: 109,
+    proteinGrams: 11,
+    calories: 310,
     description:
       'Nutritious chia seeds in milk, topped with seasonal fruits.',
     highlights: ['Soaked chia', 'Creamy milk base', 'Berry topping'],
@@ -165,6 +189,8 @@ export const WEEKLY_MENU: BowlItem[] = [
     },
   },
 ];
+
+export const WEEKLY_TOTAL_PRICE = WEEKLY_MENU.reduce((sum, b) => sum + b.price, 0);
 
 export interface BowlLayerSpec {
   id: number;
@@ -256,6 +282,60 @@ export const BRAND_USPS = [
   },
 ];
 
+export const TRUST_GALLERY = [
+  {
+    title: 'Fresh Morning Prep',
+    subtitle: 'Cut, seared, and assembled fresh after 5:30 AM for the morning batch.',
+    image: '/bowls/ingredients-flatlay.jpg',
+    badge: 'Zero Preservatives',
+  },
+  {
+    title: 'Food-Grade Kraft Packaging',
+    subtitle: 'Sturdy matte kraft bowls with clean snap-fit lids built for mess-free transit.',
+    image: '/bowls/monday-chana-paneer.jpg',
+    badge: 'Eco-Conscious',
+  },
+  {
+    title: 'Portion-Checked Daily',
+    subtitle: 'Balanced homemade grains, protein, and crunch weighed consistently every day.',
+    image: '/bowls/thursday-quinoa-veggie.jpg',
+    badge: '100% Pure Veg',
+  },
+];
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export const FAQS: FaqItem[] = [
+  {
+    question: 'Kya kisi din meal skip ya pause kar sakte hain?',
+    answer:
+      'Haan bilkul! Bas previous night 9:00 PM se pehle WhatsApp pe message kar do — hum aapka bowl pause karke next available day pe carry forward kar denge.',
+  },
+  {
+    question: 'Dressing alag milti hai ya mix karke?',
+    answer:
+      'House dressings alag chhote container mein packed milti hain taaki paneer, veggies aur fruits crunchy aur fresh rahein jab tak aap khane ke liye ready na hon.',
+  },
+  {
+    question: 'Payment kaise hogi — UPI / GPay chalega?',
+    answer:
+      'Haan, 100% easy digital payment via UPI, Google Pay, PhonePe, ya Paytm. WhatsApp pe order confirm hote hi direct payment details bhej di jaati hain.',
+  },
+  {
+    question: 'Delivery timing aur order cutoff kya hai?',
+    answer:
+      'Morning batch delivery Mon–Sat 7:30 AM – 9:30 AM ke beech hoti hai. Next morning delivery ke liye raat 9:00 PM se pehle order place karein.',
+  },
+  {
+    question: 'Kya bulk office, gym ya team orders milte hain?',
+    answer:
+      'Bilkul! Hum Pune offices, gyms, aur fitness groups ke liye custom morning/lunch batches prep karte hain. WhatsApp pe quantity aur area bhej do, custom quote mil jayega.',
+  },
+];
+
 export const PUNE_LOCALITIES = [
   'Koregaon Park',
   'Baner',
@@ -273,20 +353,29 @@ export type PuneLocality = (typeof PUNE_LOCALITIES)[number];
  */
 export const WHATSAPP_NUMBER = '919800000000';
 
+export function buildQuickWhatsAppUrl(text?: string): string {
+  const defaultMsg =
+    'Hi FitBox Pune! I want to book my trial healthy meal bowl. Please share today’s slot availability.';
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text || defaultMsg)}`;
+}
+
 export function buildWhatsAppOrderUrl(params: {
   name: string;
   locality: string;
   bowlName: string;
   slot: string;
+  planType?: 'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)';
   note?: string;
 }): string {
+  const plan = params.planType || 'Single Trial Bowl';
   const lines = [
-    'Hi FitBox Pune! I would like to book my trial bowl.',
+    'Hi FitBox Pune! I would like to place an order.',
     '',
+    `Plan: ${plan}`,
     `Name: ${params.name.trim() || 'FitBox Guest'}`,
     `Preferred Bowl: ${params.bowlName}`,
     `Locality: ${params.locality}, Pune`,
-    `Preferred Slot: ${params.slot}`,
+    `Delivery Slot: ${params.slot}`,
   ];
   if (params.note && params.note.trim()) {
     lines.push(`Note: ${params.note.trim()}`);

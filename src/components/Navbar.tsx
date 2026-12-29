@@ -11,7 +11,8 @@ const NAV_ITEMS = [
   { id: 'hero', label: 'Bowls' },
   { id: 'layers', label: 'Layers' },
   { id: 'menu', label: 'Menu' },
-  { id: 'promise', label: 'Promise' },
+  { id: 'plans', label: 'Plans' },
+  { id: 'faq', label: 'FAQ' },
   { id: 'order', label: 'Order' },
 ];
 

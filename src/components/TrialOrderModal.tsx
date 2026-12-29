@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { MapPin, MessageCircle, X } from 'lucide-react';
 import {
   buildWhatsAppOrderUrl,
+  DELIVERY_WINDOW,
+  ORDER_CUTOFF,
   PUNE_LOCALITIES,
   WEEKLY_MENU,
+  WEEKLY_TOTAL_PRICE,
   type PuneLocality,
 } from '../data/menu';
 import { FitBoxLogo } from './FitBoxLogo';
@@ -12,24 +15,30 @@ interface TrialOrderModalProps {
   open: boolean;
   onClose: () => void;
   defaultBowlId: string;
+  defaultPlan?: 'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)';
 }
-
-const SLOTS = ['Morning (7:30 – 9:30 AM)', 'Lunch (12:00 – 2:00 PM)'];
 
 export function TrialOrderModal({
   open,
   onClose,
   defaultBowlId,
+  defaultPlan = 'Single Trial Bowl',
 }: TrialOrderModalProps) {
   const [name, setName] = useState('');
   const [locality, setLocality] = useState<PuneLocality>(PUNE_LOCALITIES[0]);
   const [bowlId, setBowlId] = useState(defaultBowlId);
-  const [slot, setSlot] = useState(SLOTS[0]);
+  const [planType, setPlanType] = useState<
+    'Single Trial Bowl' | 'Weekly Subscription (Mon–Sat)'
+  >(defaultPlan);
   const [note, setNote] = useState('');
 
   useEffect(() => {
     setBowlId(defaultBowlId);
   }, [defaultBowlId]);
+
+  useEffect(() => {
+    setPlanType(defaultPlan);
+  }, [defaultPlan, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -50,8 +59,12 @@ export function TrialOrderModal({
     const url = buildWhatsAppOrderUrl({
       name,
       locality,
-      bowlName: `${selectedBowl.day} — ${selectedBowl.name}`,
-      slot,
+      planType,
+      bowlName:
+        planType === 'Weekly Subscription (Mon–Sat)'
+          ? `Full Mon–Sat Weekly Plan (₹${WEEKLY_TOTAL_PRICE})`
+          : `${selectedBowl.day} — ${selectedBowl.name} (₹${selectedBowl.price})`,
+      slot: `Morning Batch (${DELIVERY_WINDOW})`,
       note,
     });
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -67,10 +80,9 @@ export function TrialOrderModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-gold/40 bg-ivory shadow-card"
+        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-gold/40 bg-ivory shadow-card"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Accent Strip */}
         <div className="flex items-center justify-between border-b border-gold/25 bg-ivory-deep px-6 py-4">
           <FitBoxLogo variant="dark" size="sm" />
           <button
@@ -83,20 +95,66 @@ export function TrialOrderModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6 sm:p-7">
+        <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-7">
           <div>
             <p className="font-display text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">
-              Pune Ka Healthy Scene
+              {ORDER_CUTOFF}
             </p>
             <h2
               id="trial-modal-title"
               className="mt-1 font-display text-2xl font-extrabold tracking-tight text-espresso"
             >
-              Book Your Trial Bowl
+              Book Your FitBox
             </h2>
-            <p className="mt-1 text-sm text-espresso/70">
-              Pick your preferred bowl and Pune locality. We will open WhatsApp with your request pre-filled.
-            </p>
+          </div>
+
+          {/* Plan Selector */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPlanType('Weekly Subscription (Mon–Sat)')}
+              className={`rounded-2xl border p-3 text-left transition ${
+                planType === 'Weekly Subscription (Mon–Sat)'
+                  ? 'border-terracotta bg-terracotta text-ivory shadow-sm'
+                  : 'border-espresso/15 bg-white text-espresso hover:border-gold'
+              }`}
+            >
+              <span
+                className={`block font-display text-[10px] font-bold uppercase tracking-wider ${
+                  planType === 'Weekly Subscription (Mon–Sat)'
+                    ? 'text-gold-soft'
+                    : 'text-terracotta'
+                }`}
+              >
+                Free Delivery
+              </span>
+              <span className="mt-0.5 block font-display text-sm font-extrabold">
+                Weekly Plan
+              </span>
+              <span className="block text-[11px] opacity-85">
+                Mon–Sat · ₹{WEEKLY_TOTAL_PRICE}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPlanType('Single Trial Bowl')}
+              className={`rounded-2xl border p-3 text-left transition ${
+                planType === 'Single Trial Bowl'
+                  ? 'border-terracotta bg-terracotta text-ivory shadow-sm'
+                  : 'border-espresso/15 bg-white text-espresso hover:border-gold'
+              }`}
+            >
+              <span className="block font-display text-[10px] font-bold uppercase tracking-wider opacity-75">
+                Delivery Extra
+              </span>
+              <span className="mt-0.5 block font-display text-sm font-extrabold">
+                Single Bowl
+              </span>
+              <span className="block text-[11px] opacity-85">
+                ₹{selectedBowl.price} · Trial
+              </span>
+            </button>
           </div>
 
           <div className="space-y-4">
@@ -143,7 +201,7 @@ export function TrialOrderModal({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            {planType === 'Single Trial Bowl' && (
               <div>
                 <label
                   htmlFor="modal-bowl"
@@ -159,33 +217,12 @@ export function TrialOrderModal({
                 >
                   {WEEKLY_MENU.map((bowl) => (
                     <option key={bowl.id} value={bowl.id}>
-                      {bowl.day} — {bowl.name}
+                      {bowl.day} — {bowl.name} (₹{bowl.price} · ~{bowl.proteinGrams}g P)
                     </option>
                   ))}
                 </select>
               </div>
-
-              <div>
-                <label
-                  htmlFor="modal-slot"
-                  className="mb-1.5 block font-display text-xs font-bold uppercase tracking-[0.1em] text-espresso/80"
-                >
-                  Delivery Slot
-                </label>
-                <select
-                  id="modal-slot"
-                  value={slot}
-                  onChange={(e) => setSlot(e.target.value)}
-                  className="w-full rounded-xl border border-espresso/15 bg-white px-3.5 py-3 text-sm text-espresso focus:border-terracotta focus:outline-none focus:ring-2 focus:ring-terracotta/20"
-                >
-                  {SLOTS.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            )}
 
             <div>
               <label
@@ -204,6 +241,10 @@ export function TrialOrderModal({
               />
             </div>
           </div>
+
+          <p className="rounded-xl bg-ivory-deep px-3.5 py-2 text-xs text-espresso/75">
+            Morning batch: <strong>{DELIVERY_WINDOW}</strong> · UPI / GPay payment after WhatsApp confirmation.
+          </p>
 
           <button
             type="submit"
