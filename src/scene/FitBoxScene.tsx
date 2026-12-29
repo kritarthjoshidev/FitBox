@@ -99,10 +99,10 @@ function SceneRig({
       targetRotX = THREE.MathUtils.lerp(0.42, 0.18, k);
       targetRotZ = THREE.MathUtils.lerp(-0.04, 0, k);
     } else if (progress < 0.44) {
-      // Compact centered exploded stack with generous breathing room from left/right panels & navbar
-      targetX = isMobile ? 0 : 0.0;
-      targetY = isMobile ? 0.15 : -0.18;
-      targetScale = isMobile ? 0.38 : 0.54;
+      // Compact centered exploded stack cleanly clear of navbar & right-side layer panel
+      targetX = isMobile ? 0 : -0.18;
+      targetY = isMobile ? 0.15 : -0.22;
+      targetScale = isMobile ? 0.36 : 0.45;
       targetRotX = 0.16;
       targetRotZ = 0;
     } else if (progress < 0.76) {

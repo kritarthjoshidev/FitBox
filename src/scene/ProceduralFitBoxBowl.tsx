@@ -46,7 +46,6 @@ export function ProceduralFitBoxBowl({
   const rootRef = useRef<THREE.Group>(null);
   const layerRefs = useRef<Array<THREE.Group | null>>([]);
   const lidRef = useRef<THREE.Group>(null);
-  const guidesRef = useRef<THREE.Group>(null);
 
   const tex = useMemo(() => createStudioBowlTextures(), []);
   useEffect(() => () => tex.dispose(), [tex]);
@@ -293,23 +292,6 @@ export function ProceduralFitBoxBowl({
     });
   }, []);
 
-  /* Clean vertical guide-line geometry (visible softly when exploded, like the reference photo!) */
-  const guidePositions = useMemo(() => {
-    const pts: number[] = [];
-    const radii = [
-      [1.22, 0],
-      [-1.22, 0],
-      [0, 1.22],
-      [0, -1.22],
-    ];
-    for (const [x, z] of radii) {
-      pts.push(x, -0.5, z, x, 2.05, z);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    return geo;
-  }, []);
-
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
@@ -338,17 +320,6 @@ export function ProceduralFitBoxBowl({
       grp.position.y = THREE.MathUtils.lerp(grp.position.y, targetY, ease);
     }
 
-    // Vertical alignment guide lines fade in gracefully during explode
-    if (guidesRef.current) {
-      guidesRef.current.visible = explode > 0.06;
-      guidesRef.current.traverse((child) => {
-        if ((child as THREE.LineSegments).isLineSegments) {
-          const mat = (child as THREE.LineSegments).material as THREE.LineBasicMaterial;
-          mat.opacity = explode * 0.26;
-        }
-      });
-    }
-
     // Clear dome snap lid appears & glides shut only in Order/WhatsApp packing finale
     if (lidRef.current) {
       const showLid = lidClose > 0.03;
@@ -362,13 +333,6 @@ export function ProceduralFitBoxBowl({
 
   return (
     <group ref={rootRef} dispose={null}>
-      {/* Subtle vertical dotted reference guides matching the uploaded studio photo */}
-      <group ref={guidesRef}>
-        <lineSegments geometry={guidePositions}>
-          <lineBasicMaterial color="#8F7E6D" transparent opacity={0} />
-        </lineSegments>
-      </group>
-
       {/* 01. Matte Fibrous Kraft Meal Bowl Base */}
       <group ref={(el) => { layerRefs.current[0] = el; }}>
         <mesh geometry={bowlGeometry} castShadow receiveShadow>

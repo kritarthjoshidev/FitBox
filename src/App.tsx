@@ -383,7 +383,7 @@ export function App() {
           id="layers"
           className="studio-ivory-bg warm-grain relative min-h-[160vh] px-5 py-24 sm:px-8 lg:px-14"
         >
-          <div className="sticky top-20 mx-auto flex min-h-[78vh] max-w-7xl flex-col justify-between">
+          <div className="sticky top-20 z-20 mx-auto flex min-h-[78vh] max-w-7xl flex-col justify-between">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-2 z-0 flex select-none justify-center overflow-hidden"
