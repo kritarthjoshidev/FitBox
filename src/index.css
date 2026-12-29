@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --fb-ivory: #faf7f0;
+  --fb-ivory-deep: #f2ece0;
+  --fb-terracotta: #c85a32;
+  --fb-terracotta-dark: #a64522;
+  --fb-espresso: #1f1a17;
+  --fb-gold: #d4a359;
+}
+
+html {
+  background-color: var(--fb-ivory);
+  color: var(--fb-espresso);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  scroll-behavior: auto;
+}
+
+body {
+  overflow-x: hidden;
+  background-color: var(--fb-ivory);
+  color: var(--fb-espresso);
+}
+
+/* Tactile serrated bottom edge inspired by kitchen order tickets */
+.ticket-edge {
+  position: relative;
+}
+
+.ticket-edge::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  background-image: linear-gradient(135deg, var(--ticket-bg, #faf7f0) 50%, transparent 50%),
+    linear-gradient(225deg, var(--ticket-bg, #faf7f0) 50%, transparent 50%);
+  background-size: 12px 6px;
+  background-repeat: repeat-x;
+}
+
+.ticket-edge-light {
+  --ticket-bg: #faf7f0;
+}
+
+.ticket-edge-accent {
+  --ticket-bg: #c85a32;
+}
+
+/* Soft warm paper grain overlay — pure CSS, zero external assets */
+.warm-grain {
+  background-image: radial-gradient(rgba(31, 26, 23, 0.035) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* Subtle architectural warm studio glow (no green, no leaf clipart) */
+.studio-hero-bg {
+  background:
+    radial-gradient(60% 55% at 62% 48%, rgba(212, 163, 89, 0.22) 0%, rgba(200, 90, 50, 0) 68%),
+    radial-gradient(45% 45% at 20% 25%, rgba(250, 247, 240, 0.08) 0%, rgba(200, 90, 50, 0) 70%),
+    linear-gradient(160deg, #cf6239 0%, #c85a32 52%, #a64522 100%);
+}
+
+.studio-ivory-bg {
+  background:
+    radial-gradient(50% 45% at 72% 40%, rgba(212, 163, 89, 0.16) 0%, rgba(250, 247, 240, 0) 70%),
+    radial-gradient(45% 45% at 18% 80%, rgba(200, 90, 50, 0.08) 0%, rgba(250, 247, 240, 0) 68%),
+    #faf7f0;
+}
+
+.studio-espresso-bg {
+  background:
+    radial-gradient(55% 45% at 80% 20%, rgba(200, 90, 50, 0.18) 0%, rgba(31, 26, 23, 0) 65%),
+    radial-gradient(40% 40% at 15% 85%, rgba(212, 163, 89, 0.14) 0%, rgba(31, 26, 23, 0) 65%),
+    #1f1a17;
+}
+
+@keyframes slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slow-spin 28s linear infinite;
+}
+
+@keyframes subtle-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.animate-subtle-drift {
+  animation: subtle-drift 5.5s ease-in-out infinite;
+}
+
+@keyframes bowlPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.bowl-pop-in {
+  animation: bowlPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes steamRise {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scaleX(0.9);
+  }
+  40% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scaleX(1.35);
+  }
+}
+
+.steam-wisp {
+  animation: steamRise 4.2s ease-in-out infinite;
+}
+
+.steam-delay-1 {
+  animation-delay: 0s;
+}
+.steam-delay-2 {
+  animation-delay: 1.4s;
+}
+.steam-delay-3 {
+  animation-delay: 2.7s;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #faf7f0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4a359;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c85a32;
+}
